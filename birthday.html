@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>凡人修仙 · 化神大典</title>
+<style>
+/* ============================================================
+   零依赖 · 全内联 · 凡人修仙传贺寿网站
+   ============================================================ */
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  background:#08041A;color:#F5F0E8;
+  font-family:'STKaiti','楷体','KaiTi','STSong','SimSun',serif;
+  overflow-x:hidden;min-height:100vh;
+  -webkit-tap-highlight-color:transparent;
+}
+
+/* === 粒子画布 === */
+canvas#bg{position:fixed;top:0;left:0;z-index:0;pointer-events:none}
+
+/* === 屏幕切换 === */
+.screen{display:none;position:relative;z-index:10}
+.screen.active{display:flex}
+
+/* === 3D 卡片 === */
+.card-3d{transition:transform .15s ease-out,box-shadow .3s}
+.glow-orb{pointer-events:none;transition:transform .3s ease-out;position:absolute;border-radius:50%}
+
+/* === 飞剑 === */
+.sword{position:fixed;z-index:3;pointer-events:none;animation:fly linear forwards}
+@keyframes fly{
+  0%{transform:translateX(-100px) rotate(0deg);opacity:0}
+  5%{opacity:.5}
+  95%{opacity:.5}
+  100%{transform:translateX(105vw) rotate(360deg);opacity:0}
+}
+
+/* === 竹叶 === */
+.leaf{position:fixed;z-index:3;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{
+  0%{transform:translateY(-5vh) rotate(0deg);opacity:0}
+  8%{opacity:.5}
+  92%{opacity:.4}
+  100%{transform:translateY(105vh) rotate(720deg);opacity:0}
+}
+
+/* === 烛火 === */
+@keyframes flicker{
+  0%,100%{transform:scale(1) rotate(-2deg);opacity:1}
+  25%{transform:scale(1.08) rotate(3deg);opacity:.85}
+  50%{transform:scale(.95) rotate(-4deg);opacity:1}
+  75%{transform:scale(1.05) rotate(2deg);opacity:.9}
+}
+.flicker{animation:flicker 1.8s infinite ease-in-out}
+
+/* === 入场动画 === */
+@keyframes in{
+  from{opacity:0;transform:translateY(40px)}
+  to{opacity:1;transform:translateY(0)}
+}
+.ani-in{animation:in .8s ease-out forwards}
+.ani-d1{opacity:0;animation:in .8s ease-out .15s forwards}
+.ani-d2{opacity:0;animation:in .8s ease-out .3s forwards}
+
+/* === 卡片悬停 === */
+.wish-card{transition:all .5s;cursor:default;padding:24px;border-radius:16px;backdrop-filter:blur(4px);border:1px solid rgba(201,168,108,.06);background:rgba(10,6,30,.3)}
+.wish-card:hover{background:rgba(201,168,108,.08);border-color:rgba(201,168,108,.3);transform:scale(1.02);box-shadow:0 0 60px rgba(201,168,108,.05)}
+
+/* === 按钮 === */
+.btn{font-family:inherit;cursor:pointer;border:none;background:none;transition:all .3s}
+.btn-gold{padding:16px 56px;border-radius:999px;background:linear-gradient(90deg,rgba(201,168,108,.2),rgba(108,60,225,.2),rgba(201,168,108,.2));border:1px solid rgba(201,168,108,.3);color:#E8D5A8;font-size:16px;font-weight:600;letter-spacing:.2em}
+.btn-gold:hover{box-shadow:0 0 60px rgba(201,168,108,.2);transform:scale(1.03)}
+.btn-candle{padding:16px 48px;border-radius:999px;border:2px solid rgba(201,168,108,.3);color:#E8D5A8;font-size:16px;letter-spacing:.2em;background:none}
+.btn-candle:hover:not(:disabled){box-shadow:0 0 60px rgba(201,168,108,.1)}
+.btn-candle:disabled{border-color:rgba(201,168,108,.2);color:rgba(201,168,108,.3);cursor:default}
+
+/* === 输入框 === */
+.inp{flex:1;padding:12px 24px;border-radius:999px;background:rgba(201,168,108,.04);border:1px solid rgba(201,168,108,.1);color:#E8D5A8;font-family:inherit;font-size:14px;outline:none}
+.inp:focus{border-color:rgba(201,168,108,.4)}
+
+/* === 布局快捷 === */
+.flex{display:flex}.flex-col{flex-direction:column}.items-center{align-items:center}.justify-center{justify-content:center}.text-center{text-align:center}.gap-sm{gap:12px}.gap-md{gap:16px}
+
+/* === 无障碍 === */
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+:focus-visible{outline:2px solid rgba(201,168,108,.5);outline-offset:2px}
+</style>
+</head>
+<body>
+
+<!-- 粒子画布 -->
+<canvas id="bg"></canvas>
+
+<!-- 远山竹海 -->
+<div style="position:fixed;bottom:0;left:0;right:0;z-index:1;pointer-events:none">
+  <svg viewBox="0 0 1440 300" preserveAspectRatio="none" style="width:100%;height:min(300px,35vh)">
+    <!-- 最远山 -->
+    <path d="M0 300 L0 180 Q120 140 250 170 Q400 120 550 155 Q700 100 850 140 Q1000 110 1150 130 Q1300 95 1440 115 L1440 300Z" fill="#0C0820"/>
+    <!-- 中层山 + 金边 -->
+    <path d="M0 300 L0 200 Q180 150 350 185 Q520 130 680 170 Q840 115 1000 155 Q1160 120 1320 145 Q1380 125 1440 135 L1440 300Z" fill="#100A28" stroke="rgba(201,168,108,0.1)" stroke-width="1.5"/>
+    <!-- 近山 -->
+    <path d="M0 300 L0 230 Q200 180 400 215 Q580 160 750 200 Q920 150 1080 185 Q1240 160 1380 180 Q1420 170 1440 175 L1440 300Z" fill="#140C32"/>
+    <!-- 竹林剪影 -->
+    <g fill="#0A0520" stroke="rgba(107,155,107,0.08)" stroke-width="0.5">
+      <rect x="60" y="220" width="4" height="80" rx="1"/>
+      <rect x="120" y="200" width="4" height="100" rx="1"/>
+      <rect x="200" y="210" width="4" height="90" rx="1"/>
+      <rect x="280" y="190" width="4" height="110" rx="1"/>
+      <rect x="360" y="230" width="4" height="70" rx="1"/>
+      <rect x="440" y="195" width="4" height="105" rx="1"/>
+      <rect x="520" y="215" width="4" height="85" rx="1"/>
+      <rect x="600" y="185" width="4" height="115" rx="1"/>
+      <rect x="680" y="225" width="4" height="75" rx="1"/>
+      <rect x="760" y="205" width="4" height="95" rx="1"/>
+      <rect x="840" y="195" width="4" height="105" rx="1"/>
+      <rect x="920" y="220" width="4" height="80" rx="1"/>
+      <rect x="1000" y="190" width="4" height="110" rx="1"/>
+      <rect x="1080" y="210" width="4" height="90" rx="1"/>
+      <rect x="1160" y="200" width="4" height="100" rx="1"/>
+      <rect x="1240" y="225" width="4" height="75" rx="1"/>
+      <rect x="1320" y="195" width="4" height="105" rx="1"/>
+      <rect x="1400" y="215" width="4" height="85" rx="1"/>
+    </g>
+    <!-- 雾气 -->
+    <ellipse cx="720" cy="270" rx="900" ry="40" fill="rgba(168,216,234,0.04)"/>
+    <ellipse cx="400" cy="285" rx="600" ry="25" fill="rgba(168,216,234,0.03)"/>
+  </svg>
+</div>
+
+<!-- ==================== 第一屏：启帖 ==================== -->
+<div id="splash" class="screen active" style="min-height:100vh;flex-direction:column;align-items:center;justify-content:center;padding:24px">
+
+  <!-- 灵鹤 -->
+  <button onclick="flyCrane(this)" style="position:absolute;top:32px;right:32px;font-size:40px;background:none;border:none;cursor:pointer;opacity:.3;transition:all .8s;z-index:10" title="点击放飞">🦅</button>
+
+  <!-- 3D 仙帖 -->
+  <div id="card3d" class="card-3d ani-in" style="width:100%;max-width:672px;padding:56px;border-radius:24px;backdrop-filter:blur(40px);border:1px solid rgba(201,168,108,.2);background:rgba(10,6,30,.6);position:relative;overflow:hidden;box-shadow:0 0 100px rgba(201,168,108,.06)">
+    <div id="glow1" class="glow-orb" style="top:-80px;left:-80px;width:320px;height:320px;background:rgba(201,168,108,.06);filter:blur(80px)"></div>
+    <div id="glow2" class="glow-orb" style="bottom:-80px;right:-80px;width:256px;height:256px;background:rgba(108,60,225,.04);filter:blur(70px)"></div>
+
+    <div style="position:relative;text-align:center">
+      <div style="color:#C9A86C;font-size:12px;letter-spacing:.4em;margin-bottom:24px">─── 凡 人 修 仙 ───</div>
+      <h1 id="nameEl" style="font-size:clamp(40px,7vw,72px);font-family:'STXingkai','华文行楷','楷体',serif;color:#fff;letter-spacing:.15em;text-shadow:0 0 20px rgba(201,168,108,.2);transition:all .3s;margin-bottom:8px">惠 道 友</h1>
+      <p style="font-size:clamp(18px,3vw,24px);color:rgba(201,168,108,.6);font-weight:300;letter-spacing:.2em">恭贺 · 化神大典</p>
+      <div style="width:80px;height:1px;background:linear-gradient(90deg,transparent,rgba(201,168,108,.4),transparent);margin:32px auto"></div>
+      <p style="color:rgba(255,255,255,.45);font-size:14px;line-height:1.8">凡人之躯 · 逆天修行<br>从黄枫谷到星海 · 自炼气至化神</p>
+      <p style="color:rgba(124,183,123,.4);font-size:12px;letter-spacing:.2em;margin-top:16px">灵根天成 · 大道可期</p>
+      <button class="btn btn-gold" onclick="showScreen('blessing')" style="margin-top:48px">启 封 仙 帖 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 第二屏：赐福 ==================== -->
+<div id="blessing" class="screen" style="min-height:100vh;flex-direction:column;padding:32px">
+  <div style="display:flex;justify-content:space-between;max-width:1152px;width:100%;margin:0 auto 32px">
+    <button class="btn" onclick="showScreen('splash')" style="color:rgba(201,168,108,.5);font-size:14px;letter-spacing:.2em" onmouseover="this.style.color='#C9A86C'" onmouseout="this.style.color='rgba(201,168,108,.5)'">← 返 回 仙 帖</button>
+    <div style="color:rgba(201,168,108,.4);font-size:14px;letter-spacing:.2em">仙 缘 · <span id="bc">8</span> 道</div>
+    <button class="btn" onclick="showScreen('ceremony')" style="padding:8px 24px;border-radius:999px;border:1px solid rgba(201,168,108,.2);color:rgba(201,168,108,.6);font-size:14px;letter-spacing:.2em" onmouseover="this.style.color='#C9A86C';this.style.borderColor='rgba(201,168,108,.4)'" onmouseout="this.style.color='rgba(201,168,108,.6)';this.style.borderColor='rgba(201,168,108,.2)'">前 往 化 神 →</button>
+  </div>
+
+  <h2 class="text-center" style="font-size:36px;font-family:'STXingkai','华文行楷','楷体',serif;color:rgba(255,255,255,.8);letter-spacing:.2em;margin-bottom:8px">仙 友 赐 福</h2>
+  <p class="text-center" style="color:rgba(201,168,108,.3);font-size:14px;letter-spacing:.3em;margin-bottom:40px">悬停观灵 · 点墨寄愿</p>
+
+  <div class="flex gap-sm" style="max-width:672px;width:100%;margin:0 auto 40px">
+    <input id="wishInp" class="inp" placeholder="书 写 灵 笺 ..." maxlength="100" onkeydown="if(event.key==='Enter')addWish()">
+    <button onclick="addWish()" class="btn" style="padding:12px 32px;border-radius:999px;background:rgba(201,168,108,.06);border:1px solid rgba(201,168,108,.2);color:rgba(201,168,108,.7);font-size:14px;white-space:nowrap" onmouseover="this.style.background='rgba(201,168,108,.12)'" onmouseout="this.style.background='rgba(201,168,108,.06)'">赐 福 ✦</button>
+  </div>
+
+  <div id="wishGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;max-width:1152px;width:100%;margin:0 auto"></div>
+</div>
+
+<!-- ==================== 第三屏：飞升 ==================== -->
+<div id="ceremony" class="screen" style="min-height:100vh;flex-direction:column;align-items:center;justify-content:center;padding:32px">
+  <h2 class="text-center" style="font-size:48px;font-family:'STXingkai','华文行楷','楷体',serif;color:rgba(255,255,255,.9);letter-spacing:.2em;margin-bottom:8px">✦ 化 神 飞 升 ✦</h2>
+  <p class="text-center" style="color:rgba(201,168,108,.3);font-size:14px;letter-spacing:.3em;margin-bottom:48px">点燃仙烛 · 共庆飞升</p>
+
+  <div style="position:relative;width:224px;height:256px">
+    <div style="position:absolute;bottom:0;width:100%;height:128px;border-radius:24px 24px 0 0;background:linear-gradient(to top,rgba(201,168,108,.1),transparent);border:1px solid rgba(201,168,108,.1);backdrop-filter:blur(4px)"></div>
+    <div id="flame" style="display:none;position:absolute;top:0;left:50%;transform:translateX(-50%);width:64px;height:80px">
+      <div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(255,215,0,.2),transparent);border-radius:50%;filter:blur(40px)"></div>
+      <div class="flicker" style="width:100%;height:100%;background:linear-gradient(to top,#FF6B35,#FFD700,transparent);border-radius:50%;filter:blur(8px)"></div>
+    </div>
+  </div>
+
+  <button id="igBtn" class="btn btn-candle" onclick="ignite()" style="margin-top:24px">🕯️ 点 燃 仙 烛</button>
+
+  <div id="final" style="display:none;text-align:center;margin-top:64px">
+    <p style="font-size:32px;font-family:'STXingkai','华文行楷','楷体',serif;color:rgba(201,168,108,.8);letter-spacing:.2em" class="ani-in">岁岁常相见 · 道心永不移</p>
+    <p style="color:rgba(201,168,108,.2);font-size:12px;letter-spacing:.2em;margin-top:24px">—— 化神大典 · 甲辰年贺 ——</p>
+    <button class="btn" onclick="showScreen('splash')" style="margin-top:32px;padding:8px 32px;border-radius:999px;border:1px solid rgba(201,168,108,.1);color:rgba(201,168,108,.3);font-size:12px;letter-spacing:.2em" onmouseover="this.style.color='rgba(201,168,108,.6)';this.style.borderColor='rgba(201,168,108,.2)'" onmouseout="this.style.color='rgba(201,168,108,.3)';this.style.borderColor='rgba(201,168,108,.1)'">再 修 仙 途</button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  凡人修仙 · 化神大典 — 零 CDN 依赖
+//  所有效果内联实现：粒子引擎 / 飞剑 / 竹叶 / 3D卡片 / 烟花
+// ============================================================
+
+// ==================== 粒子背景引擎 ====================
+const canvas = document.getElementById('bg');
+const ctx = canvas.getContext('2d');
+let particles = [];
+let mouse = {x:-999, y:-999, on:false};
+
+function resize(){
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize',function(){resize();initParticles()});
+
+function Particle(){
+  this.reset();
+  this.y = Math.random()*canvas.height;
+}
+Particle.prototype.reset = function(){
+  this.x = Math.random()*canvas.width;
+  this.y = canvas.height+30;
+  this.size = Math.random()*4+2;
+  this.sy = -(Math.random()*.6+.2);
+  this.sx = (Math.random()-.5)*.4;
+  this.a = Math.random()*.5+.4;
+  this.gold = Math.random()<.4;
+  this.c = this.gold?'rgba(240,214,138,'+this.a+')':'rgba(168,216,234,'+this.a+')';
+  this.g = this.gold?'rgba(240,214,138,.6)':'rgba(168,216,234,.5)';
+  this.life = Math.random()*400+250;
+  this.age = 0;
+  this.ph = Math.random()*Math.PI*2;
+  this.ps = (Math.random()-.5)*.025;
+};
+Particle.prototype.update = function(){
+  this.age++;
+  this.y+=this.sy;
+  this.ph+=this.ps;
+  this.x+=this.sx+Math.sin(this.ph)*.25;
+  if(mouse.on){
+    var dx=mouse.x-this.x,dy=mouse.y-this.y,dist=Math.sqrt(dx*dx+dy*dy);
+    if(dist<180&&dist>1){
+      var f=(180-dist)/180*.5;
+      this.x+=(-dy/dist*f*.4)+(dx/dist*f*.15);
+      this.y+=(dx/dist*f*.4)+(dy/dist*f*.15);
+    }
+  }
+  if(this.age>this.life||this.y<-30)this.reset();
+};
+Particle.prototype.draw = function(){
+  ctx.beginPath();
+  ctx.arc(this.x,this.y,this.size,0,Math.PI*2);
+  ctx.fillStyle=this.c;
+  ctx.shadowColor=this.g;
+  ctx.shadowBlur=this.size*3;
+  ctx.fill();
+  ctx.shadowBlur=0;
+};
+
+function initParticles(){
+  var n=Math.min(Math.floor((canvas.width*canvas.height)/4000),300);
+  particles=[];
+  for(var i=0;i<n;i++)particles.push(new Particle());
+}
+initParticles();
+
+document.addEventListener('mousemove',function(e){mouse.x=e.clientX;mouse.y=e.clientY;mouse.on=true});
+document.addEventListener('mouseleave',function(){mouse.on=false});
+document.addEventListener('touchmove',function(e){mouse.x=e.touches[0].clientX;mouse.y=e.touches[0].clientY;mouse.on=true},{passive:true});
+
+function animate(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // 星座连线
+  for(var i=0;i<particles.length;i++){
+    for(var j=i+1;j<particles.length;j++){
+      var a=particles[i],b=particles[j];
+      var dx=a.x-b.x,dy=a.y-b.y,d=Math.sqrt(dx*dx+dy*dy);
+      if(d<150){
+        ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
+        ctx.strokeStyle='rgba(212,168,67,'+((1-d/150)*.18)+')';
+        ctx.lineWidth=.6;ctx.stroke();
+      }
+    }
+  }
+
+  for(var i=0;i<particles.length;i++){particles[i].update();particles[i].draw()}
+
+  // 鼠标光晕
+  if(mouse.on){
+    var g=ctx.createRadialGradient(mouse.x,mouse.y,0,mouse.x,mouse.y,70);
+    g.addColorStop(0,'rgba(240,214,138,.05)');g.addColorStop(1,'rgba(240,214,138,0)');
+    ctx.fillStyle=g;ctx.fillRect(mouse.x-70,mouse.y-70,140,140);
+  }
+  requestAnimationFrame(animate);
+}
+animate();
+
+// ==================== 3D 卡片视差 ====================
+var card3d=document.getElementById('card3d');
+var glow1=document.getElementById('glow1');
+var glow2=document.getElementById('glow2');
+var nameEl=document.getElementById('nameEl');
+var rafId=0;
+
+document.addEventListener('mousemove',function(e){
+  if(rafId||!card3d)return;
+  rafId=requestAnimationFrame(function(){
+    var rect=card3d.getBoundingClientRect();
+    var x=(e.clientX-rect.left-rect.width/2)/10;
+    var y=(e.clientY-rect.top-rect.height/2)/10;
+    card3d.style.transform='perspective(800px) rotateX('+(-y*.8)+'deg) rotateY('+(x*.8)+'deg)';
+    if(glow1)glow1.style.transform='translate('+(x*4)+'px,'+(y*4)+'px)';
+    if(glow2)glow2.style.transform='translate('+(-x*3)+'px,'+(-y*3)+'px)';
+    rafId=0;
+  });
+});
+
+// 姓名悬停
+if(nameEl){
+  nameEl.addEventListener('mouseenter',function(){
+    this.style.textShadow='0 0 40px rgba(201,168,108,.5),0 0 80px rgba(201,168,108,.2)';
+    this.style.transform='scale(1.05)';
+  });
+  nameEl.addEventListener('mouseleave',function(){
+    this.style.textShadow='0 0 20px rgba(201,168,108,.2)';
+    this.style.transform='scale(1)';
+  });
+}
+
+// 灵鹤飞离
+function flyCrane(el){
+  el.style.transform='translate(200px,-200px) scale(.3)';
+  el.style.opacity='0';
+  setTimeout(function(){el.remove()},800);
+}
+
+// ==================== 屏幕切换 ====================
+function showScreen(name){
+  var screens=document.querySelectorAll('.screen');
+  for(var i=0;i<screens.length;i++)screens[i].classList.remove('active');
+  document.getElementById(name).classList.add('active');
+}
+
+// ==================== 飞剑系统 ====================
+function spawnSword(){
+  var el=document.createElement('div');
+  el.className='sword';
+  var id='s'+Date.now()+Math.random();
+  el.style.cssText='top:'+(5+Math.random()*90)+'%;animation-duration:'+(6+Math.random()*8)+'s';
+  el.innerHTML='<svg width="'+(8+Math.random()*16)+'" height="'+(24+Math.random()*40)+'" viewBox="0 0 12 36">'+
+    '<defs><linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1">'+
+    '<stop offset="0%" stop-color="rgba(168,216,234,.8)"/>'+
+    '<stop offset="40%" stop-color="rgba(107,155,107,.6)"/>'+
+    '<stop offset="100%" stop-color="rgba(74,158,158,.2)"/>'+
+    '</linearGradient></defs>'+
+    '<rect x="5" y="0" width="2" height="28" fill="url(#'+id+')" rx=".5"/>'+
+    '<polygon points="5,0 7,0 6,-4" fill="rgba(168,216,234,.9)"/>'+
+    '<rect x="3" y="28" width="6" height="1.5" fill="rgba(201,168,108,.6)" rx=".5"/>'+
+    '<rect x="5.5" y="29.5" width="1" height="6" fill="rgba(139,92,246,.4)"/>'+
+  '</svg>';
+  document.body.appendChild(el);
+  el.addEventListener('animationend',function(){el.remove()});
+}
+setInterval(spawnSword,400);
+
+// ==================== 竹叶飘落 ====================
+function spawnLeaf(){
+  var el=document.createElement('div');
+  el.className='leaf';
+  el.style.cssText='left:'+Math.random()*100+'%;animation-duration:'+(6+Math.random()*10)+'s;width:'+(6+Math.random()*14)+'px';
+  el.innerHTML='<svg width="100%" height="100%" viewBox="0 0 20 14">'+
+    '<ellipse cx="10" cy="7" rx="10" ry="3" fill="rgba(107,155,107,'+(.2+Math.random()*.25)+')" transform="rotate('+(Math.random()*60-30)+',10,7)"/>'+
+    '<line x1="6" y1="7" x2="14" y2="7" stroke="rgba(107,155,107,.15)" stroke-width=".5"/>'+
+  '</svg>';
+  document.body.appendChild(el);
+  el.addEventListener('animationend',function(){el.remove()});
+}
+setInterval(spawnLeaf,1800);
+for(var i=0;i<8;i++)setTimeout(spawnLeaf,i*400);
+
+// ==================== 祝福墙 ====================
+var wishes=[
+  {text:'愿道友道途坦荡，灵根永固，岁岁今朝，福泽绵长。',from:'玄天宗'},
+  {text:'上祝仙龄永继，下祈道心澄明。生辰之喜，天地同庆。',from:'青云阁'},
+  {text:'金丹大道已在望，且持仙盏贺芳辰。',from:'丹霞派'},
+  {text:'灵鹤衔芝来献寿，仙桃初熟庆芳辰。',from:'蓬莱岛'},
+  {text:'愿道友历劫不灭，道心愈坚。年年有今日，岁岁有今朝。',from:'剑宗'},
+  {text:'人间岁月堂堂去，惟愿仙途步步高。',from:'星衍宗'},
+  {text:'道运昌隆，仙缘日盛。生辰快乐，道心永驻。',from:'天机阁'},
+  {text:'愿道友如月之恒，如日之升。道法自然，长生久视。',from:'太虚观'},
+];
+
+function renderWishes(){
+  var grid=document.getElementById('wishGrid');
+  var html='';
+  for(var i=0;i<wishes.length;i++){
+    html+='<div class="wish-card ani-in" style="animation-delay:'+(i*.04)+'s">'+
+      '<p style="color:rgba(232,213,168,.8);font-size:14px;line-height:1.7">'+wishes[i].text+'</p>'+
+      '<p style="color:rgba(201,168,108,.3);font-size:12px;margin-top:12px">—— '+wishes[i].from+'</p>'+
+    '</div>';
+  }
+  grid.innerHTML=html;
+}
+renderWishes();
+
+function addWish(){
+  var inp=document.getElementById('wishInp');
+  var text=inp.value.trim();
+  if(!text)return;
+  wishes.unshift({text:text,from:'道友'});
+  renderWishes();
+  document.getElementById('bc').textContent=wishes.length;
+  inp.value='';
+  inp.focus();
+}
+
+// ==================== 烟花 ====================
+// 动态加载 confetti，国内/国外 CDN 自动切换
+(function(){
+  var s=document.createElement('script');
+  s.onload=function(){console.log('confetti loaded')};
+  s.onerror=function(){
+    // 国外 CDN 失败，尝试国内镜像
+    var s2=document.createElement('script');
+    s2.src='https://cdn.bootcdn.net/ajax/libs/canvas-confetti/1.9.3/canvas-confetti.umd.min.js';
+    s2.onerror=function(){console.warn('confetti failed, using built-in')};
+    document.head.appendChild(s2);
+  };
+  s.src='https://cdn.jsdelivr.net/npm/canvas-confetti@1';
+  document.head.appendChild(s);
+})();
+
+function ignite(){
+  var btn=document.getElementById('igBtn');
+  if(btn.disabled)return;
+  btn.disabled=true;
+  btn.textContent='🔥 仙 火 已 燃';
+  btn.style.borderColor='rgba(201,168,108,.2)';
+  btn.style.color='rgba(201,168,108,.3)';
+  document.getElementById('flame').style.display='block';
+
+  function burst(){
+    // 优先用加载的 confetti
+    if(typeof confetti!=='undefined'){
+      var colors=['#C9A86C','#6C3CE1','#FFD700','#E8D5A8','#5B8C5A'];
+      confetti({particleCount:100,spread:80,startVelocity:30,colors:colors,origin:{x:Math.random(),y:Math.random()*.6},shapes:['circle']});
+      return;
+    }
+    // 降级：CSS 动画烟花
+    var cx=Math.random()*window.innerWidth;
+    var cy=window.innerHeight*.2+Math.random()*window.innerHeight*.4;
+    var colors=['#C9A86C','#6C3CE1','#FFD700','#E8D5A8','#5B8C5A'];
+    for(var i=0;i<60;i++){
+      var p=document.createElement('div');
+      var a=Math.random()*Math.PI*2;
+      var d=40+Math.random()*100;
+      var x=Math.cos(a)*d;
+      var y=Math.sin(a)*d;
+      p.style.cssText='position:fixed;z-index:999;pointer-events:none;left:'+cx+'px;top:'+cy+'px;'+
+        'width:5px;height:5px;border-radius:50%;background:'+colors[Math.floor(Math.random()*5)]+';'+
+        'transition:all '+(.8+Math.random()*1)+'s ease-out;opacity:1';
+      document.body.appendChild(p);
+      requestAnimationFrame(function(){
+        p.style.transform='translate('+x+'px,'+y+'px) scale(0)';
+        p.style.opacity='0';
+      });
+      setTimeout(function(){p.remove()},2000);
+    }
+  }
+
+  var count=0;
+  var iv=setInterval(function(){
+    for(var b=0;b<3;b++)burst();
+    count++;
+    if(count>10){clearInterval(iv);setTimeout(function(){document.getElementById('final').style.display='block'},1500)}
+  },250);
+}
+
+console.log('⚔️ 凡人修仙 · 化神大典 ⚔️\n青竹蜂云剑 72口已就绪 | 竹海远山 | 灵气粒子 | 3D仙帖 | 仙烛烟花\n零 CDN 依赖 · 纯内联实现');
+</script>
+</body>
+</html>

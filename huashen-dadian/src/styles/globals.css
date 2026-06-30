@@ -1,0 +1,173 @@
+@import "tailwindcss";
+
+/* ============================================================
+   化神大典 · 全局样式
+   ============================================================ */
+
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background: var(--token-color-bg);
+  color: var(--token-color-text-primary);
+  /* 楷体优先 — 修仙感更强 */
+  font-family: 'STKaiti', '楷体', 'KaiTi', 'STSong', 'SimSun', '宋体', serif;
+  overflow-x: hidden;
+  min-height: 100vh;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* === 自定义滚动条 === */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--token-color-bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(201, 168, 108, 0.2);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(201, 168, 108, 0.4);
+}
+
+/* === 文字选中 === */
+::selection {
+  background: rgba(201, 168, 108, 0.3);
+  color: var(--token-color-text-primary);
+}
+
+/* === 链接重置 === */
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* === 按钮重置 === */
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+
+/* === 输入框重置 === */
+input {
+  font-family: inherit;
+}
+
+/* === 无障碍：focus-visible 替代 outline-none === */
+*:focus-visible {
+  outline: 2px solid rgba(201, 168, 108, 0.5);
+  outline-offset: 2px;
+}
+
+/* ============================================================
+   动画关键帧
+   ============================================================ */
+
+/* 烛火摇曳 */
+@keyframes flicker {
+  0%, 100% {
+    transform: scale(1) rotate(-2deg);
+    opacity: 1;
+  }
+  25% {
+    transform: scale(1.08) rotate(3deg);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(0.95) rotate(-4deg);
+    opacity: 1;
+  }
+  75% {
+    transform: scale(1.05) rotate(2deg);
+    opacity: 0.9;
+  }
+}
+
+.animate-flicker {
+  animation: flicker 1.8s infinite ease-in-out;
+}
+
+/* 文字浮现 */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.8s ease-out forwards;
+}
+
+.animate-fade-in-up-delay-1 {
+  animation: fadeInUp 0.8s ease-out 0.2s forwards;
+  opacity: 0;
+}
+
+.animate-fade-in-up-delay-2 {
+  animation: fadeInUp 0.8s ease-out 0.4s forwards;
+  opacity: 0;
+}
+
+.animate-fade-in-up-delay-3 {
+  animation: fadeInUp 0.8s ease-out 0.6s forwards;
+  opacity: 0;
+}
+
+/* ============================================================
+   无障碍：prefers-reduced-motion
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .animate-flicker,
+  .animate-fade-in-up,
+  .animate-fade-in-up-delay-1,
+  .animate-fade-in-up-delay-2,
+  .animate-fade-in-up-delay-3 {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+}
+
+/* === 屏幕阅读器专用 === */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>修仙贺寿 · 大道长生</title>
+<style>
+/* ============================================================
+   修仙贺寿 · 视觉设计系统
+   色彩: 太初黑 · 灵气金 · 道韵青 · 丹火红 · 元婴紫 · 玉简白
+   粒子: 灵气粒子 · 星辰 · 道韵波纹 · 劫雷 · 丹火
+   交互: 鼠标灵气漩涡 · 点击大道涟漪 · 境界突破动画
+   ============================================================ */
+
+:root {
+  /* === 主色系 === */
+  --gold:        #d4a843;
+  --gold-light:  #f0d68a;
+  --gold-deep:   #8b6914;
+  --jade:        #5b8c5a;
+  --jade-light:  #7cb77b;
+  --cyan:        #4a9e9e;
+  --spirit:      #a8d8ea;
+  --vermillion:  #d8453b;
+  --fire:        #f0a060;
+  --purple:      #8b5cf6;
+  --purple-light:#b794f4;
+
+  /* === 背景色系 === */
+  --void:        #080610;
+  --void-deep:   #05040c;
+  --ink:         #1a1410;
+  --ink-surface: #1f1a18;
+  --parchment:   #f5e6c8;
+
+  /* === 功能色 === */
+  --text-primary:   #e8e0d0;
+  --text-secondary: #b8a890;
+  --text-muted:     #6b6050;
+  --border-subtle:  rgba(212,168,67,0.2);
+  --border-glow:    rgba(212,168,67,0.5);
+
+  /* === 间距 === */
+  --space-xs: 4px; --space-sm: 8px; --space-md: 16px;
+  --space-lg: 24px; --space-xl: 32px; --space-2xl: 48px; --space-3xl: 64px;
+
+  /* === 动效时间 === */
+  --ease-out: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-fast: 150ms; --dur-normal: 300ms; --dur-slow: 600ms; --dur-epic: 1200ms;
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--void);
+  font-family: 'STKaiti','KaiTi','楷体','Noto Serif SC','STSong','SimSun',serif;
+  color: var(--text-primary);
+  overflow-x: hidden;
+  cursor: none;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ============================================================
+   CANVAS 层
+   ============================================================ */
+#particleCanvas { position:fixed; top:0; left:0; width:100%; height:100%; z-index:0; pointer-events:none; }
+#lightningCanvas { position:fixed; top:0; left:0; width:100%; height:100%; z-index:1; pointer-events:none; }
+
+/* ============================================================
+   自定义光标 · 灵气指针
+   ============================================================ */
+#spiritCursor {
+  position:fixed; z-index:9999; pointer-events:none;
+  width:32px; height:32px; transform:translate(-50%,-50%);
+  transition: width var(--dur-fast), height var(--dur-fast);
+}
+#spiritCursor .core {
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  width:5px; height:5px; background:var(--gold-light); border-radius:50%;
+  box-shadow:0 0 8px var(--gold-light),0 0 20px var(--gold),0 0 40px rgba(212,168,67,0.4);
+  transition:all var(--dur-fast);
+}
+#spiritCursor .ring { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); border-radius:50%; border:1px solid var(--border-glow); transition:all var(--dur-normal); }
+#spiritCursor .ring:nth-child(2) { width:20px; height:20px; animation:cursorRingPulse 2s ease-in-out infinite; }
+#spiritCursor .ring:nth-child(3) { width:32px; height:32px; border-color:rgba(212,168,67,0.25); animation:cursorRingPulse 2.5s ease-in-out 0.5s infinite; }
+#spiritCursor .ring:nth-child(4) { width:44px; height:44px; border-color:rgba(212,168,67,0.12); animation:cursorRingPulse 3s ease-in-out 1s infinite; }
+
+@keyframes cursorRingPulse {
+  0%,100% { transform:translate(-50%,-50%) scale(1); opacity:0.7; }
+  50% { transform:translate(-50%,-50%) scale(1.2); opacity:0.2; }
+}
+#spiritCursor.hovering .core { width:8px; height:8px; background:#fff; box-shadow:0 0 16px #fff,0 0 40px var(--gold-light); }
+#spiritCursor.hovering .ring:nth-child(2) { transform:translate(-50%,-50%) scale(1.5); border-color:rgba(240,214,138,0.8); }
+#spiritCursor.clicking .core { width:2px; height:2px; background:#fff; box-shadow:0 0 24px #fff,0 0 60px var(--gold-light); }
+#spiritCursor.clicking .ring:nth-child(2) { transform:translate(-50%,-50%) scale(0.5); opacity:1; }
+
+/* 移动端回退 */
+@media (max-width:768px) { body { cursor:default; } #spiritCursor { display:none; } }
+
+/* ============================================================
+   点击爆发 · 大道涟漪
+   ============================================================ */
+.click-ripple {
+  position:fixed; z-index:9998; pointer-events:none;
+  border:1.5px solid var(--gold); border-radius:50%;
+  animation:rippleExpand 1.2s ease-out forwards;
+}
+@keyframes rippleExpand {
+  0% { width:0; height:0; opacity:0.9; transform:translate(-50%,-50%); }
+  100% { width:260px; height:260px; opacity:0; transform:translate(-50%,-50%); }
+}
+.click-particle {
+  position:fixed; z-index:9997; pointer-events:none; border-radius:50%;
+  animation:burstScatter var(--dur-epic) cubic-bezier(0.25,0.46,0.45,0.94) forwards;
+}
+@keyframes burstScatter {
+  0% { transform:translate(-50%,-50%) scale(0); opacity:1; }
+  70% { opacity:0.6; }
+  100% { transform:translate(calc(-50% + var(--bx)),calc(-50% + var(--by))) scale(1); opacity:0; }
+}
+
+/* ============================================================
+   道韵脉冲 · 天地韵律
+   ============================================================ */
+.dao-pulse {
+  position:fixed; z-index:2; pointer-events:none; left:50%; top:50%;
+  transform:translate(-50%,-50%); border-radius:50%;
+  border:1px solid rgba(212,168,67,0.4);
+  box-shadow:0 0 30px rgba(212,168,67,0.08),inset 0 0 30px rgba(212,168,67,0.04);
+  animation:daoExpand 8s ease-out forwards;
+}
+@keyframes daoExpand {
+  0% { width:0; height:0; opacity:0.7; }
+  100% { width:220vmax; height:220vmax; opacity:0; }
+}
+
+/* ============================================================
+   天道光束 · 紫气东来
+   ============================================================ */
+.heavenly-rays {
+  position:fixed; top:0; left:0; width:100%; height:100%;
+  z-index:0; pointer-events:none; opacity:0.04;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(240,214,138,0.5) 0%, transparent 55%),
+    radial-gradient(ellipse at 25% 0%, rgba(168,216,234,0.3) 0%, transparent 45%),
+    radial-gradient(ellipse at 75% 0%, rgba(168,216,234,0.3) 0%, transparent 45%);
+}
+
+/* ============================================================
+   布局骨架
+   ============================================================ */
+.page-wrapper { position:relative; z-index:10; }
+
+/* === 仙门 === */
+.heavenly-gate {
+  text-align:center; padding:var(--space-3xl) var(--space-md) var(--space-2xl);
+  perspective:1000px;
+}
+.gate-arch {
+  display:inline-block; position:relative;
+  padding:24px 72px;
+  border:3px solid var(--gold);
+  border-radius:50% 50% 0 0;
+  background:linear-gradient(180deg,rgba(212,168,67,0.1) 0%,rgba(212,168,67,0.02) 100%);
+  box-shadow:0 0 40px rgba(212,168,67,0.15),inset 0 0 40px rgba(212,168,67,0.04);
+  transform-style:preserve-3d;
+  transition:transform 0.15s ease;
+}
+.gate-arch::before,.gate-arch::after {
+  content:''; position:absolute; bottom:-3px; width:90px; height:3px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);
+}
+.gate-arch::before { left:-90px; }
+.gate-arch::after { right:-90px; }
+
+.gate-title {
+  font-size:clamp(2.2rem,7vw,4.8rem); font-weight:bold; letter-spacing:0.35em;
+  background:linear-gradient(180deg,#f8e8b0 0%,#d4a843 35%,#8b6914 100%);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  filter:drop-shadow(0 0 30px rgba(212,168,67,0.6));
+  position:relative; overflow:hidden;
+}
+.gate-title::after {
+  content:''; position:absolute; top:0; left:-120%;
+  width:70%; height:100%;
+  background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,0.08) 35%,rgba(255,255,255,0.2) 50%,rgba(255,255,255,0.08) 65%,transparent 100%);
+  animation:shimmer 3.5s ease-in-out infinite;
+}
+@keyframes shimmer {
+  0% { left:-120%; } 35% { left:130%; } 100% { left:130%; }
+}
+.gate-subtitle {
+  font-size:clamp(1rem,3vw,1.5rem); color:var(--gold-light);
+  letter-spacing:0.25em; margin-top:var(--space-sm); opacity:0.8;
+}
+
+/* === 对联 === */
+.couplets {
+  display:flex; justify-content:center; gap:40px; padding:0 var(--space-md);
+  flex-wrap:wrap; position:relative; z-index:10;
+}
+.couplet-left,.couplet-right {
+  writing-mode:vertical-rl; text-orientation:upright;
+  font-size:clamp(1.2rem,3.5vw,2rem); color:var(--gold);
+  letter-spacing:0.6em; padding:var(--space-xl) 18px;
+  background:linear-gradient(180deg,rgba(212,168,67,0.08),rgba(212,168,67,0.03),rgba(212,168,67,0.08));
+  border:1px solid var(--border-subtle); border-radius:8px;
+  animation:coupletGlow 3s ease-in-out infinite;
+  transition:transform var(--dur-normal),box-shadow var(--dur-normal);
+  cursor:pointer;
+}
+.couplet-right { animation-delay:1.5s; }
+.couplet-left:hover,.couplet-right:hover { transform:scale(1.06); box-shadow:0 0 30px rgba(212,168,67,0.4); }
+@keyframes coupletGlow {
+  0%,100% { box-shadow:0 0 10px rgba(212,168,67,0.15); }
+  50% { box-shadow:0 0 30px rgba(212,168,67,0.35); }
+}
+
+/* === 卷轴主体 === */
+.main-scroll { max-width:880px; margin:0 auto; padding:0 var(--space-md); }
+
+.scroll-section {
+  background:linear-gradient(180deg,rgba(30,26,22,0.97),rgba(22,18,16,0.97),rgba(30,26,22,0.97));
+  border:2px solid var(--border-subtle); border-radius:12px;
+  margin-bottom:var(--space-xl); padding:var(--space-2xl) var(--space-xl);
+  position:relative; overflow:hidden;
+  box-shadow:0 8px 32px rgba(0,0,0,0.4);
+  transition:border-color var(--dur-slow),box-shadow var(--dur-slow);
+  transform-style:preserve-3d; perspective:1000px;
+}
+.scroll-section:hover { border-color:var(--border-glow); box-shadow:0 8px 48px rgba(212,168,67,0.08); }
+.scroll-section::before,.scroll-section::after {
+  content:''; position:absolute; left:50%; transform:translateX(-50%);
+  width:55%; height:2px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);
+  opacity:0.4;
+}
+.scroll-section::before { top:0; } .scroll-section::after { bottom:0; }
+
+/* 卷轴滚轴 */
+.scroll-rod {
+  position:absolute; top:12px; bottom:12px; width:10px; border-radius:5px; opacity:0.5;
+  background:linear-gradient(180deg,var(--gold-deep),var(--gold) 20%,var(--gold-deep) 50%,var(--gold) 80%,var(--gold-deep));
+}
+.scroll-rod.left { left:8px; } .scroll-rod.right { right:8px; }
+
+/* === 章节标题 === */
+.section-title {
+  text-align:center; font-size:clamp(1.5rem,4vw,2.2rem);
+  color:var(--gold); letter-spacing:0.25em; margin-bottom:var(--space-xl);
+  padding-bottom:var(--space-md); position:relative; overflow:hidden;
+}
+.section-title::after {
+  content:''; position:absolute; bottom:0; left:50%; transform:translateX(-50%);
+  width:90px; height:2px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);
+}
+.section-title .shimmer-bar {
+  position:absolute; top:0; left:-70%; width:50%; height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.06),rgba(255,255,255,0.15),rgba(255,255,255,0.06),transparent);
+  animation:shimmer 4.5s ease-in-out infinite; pointer-events:none;
+}
+.section-title .icon {
+  display:inline-block; margin:0 12px;
+  animation:iconFloat 2.2s ease-in-out infinite;
+}
+.section-title .icon:nth-child(3) { animation-delay:0.6s; }
+.section-title .icon:nth-child(5) { animation-delay:1.2s; }
+@keyframes iconFloat {
+  0%,100% { transform:translateY(0); }
+  50% { transform:translateY(-9px); }
+}
+
+/* === 倒计时 === */
+.countdown-grid {
+  display:flex; justify-content:center; gap:clamp(12px,3vw,28px); flex-wrap:wrap;
+}
+.countdown-unit { text-align:center; min-width:70px; }
+.countdown-num {
+  display:block; font-size:clamp(2.2rem,5vw,3.8rem); font-weight:bold;
+  color:var(--gold); background:rgba(212,168,67,0.06);
+  border:2px solid var(--border-subtle); border-radius:12px;
+  padding:18px 12px; min-width:82px;
+  text-shadow:0 0 20px rgba(212,168,67,0.5);
+  position:relative; overflow:hidden;
+  transition:all var(--dur-fast);
+}
+.countdown-num.flipping { animation:numFlip 0.45s ease-out; }
+@keyframes numFlip {
+  0% { transform:rotateX(0); } 40% { transform:rotateX(90deg); }
+  60% { transform:rotateX(90deg); } 100% { transform:rotateX(0); }
+}
+.countdown-num::after {
+  content:''; position:absolute; top:0; left:0; right:0; height:1px;
+  background:linear-gradient(90deg,transparent,rgba(212,168,67,0.5),transparent);
+  animation:scanDown 2.2s linear infinite;
+}
+@keyframes scanDown {
+  0% { top:0; } 100% { top:100%; }
+}
+.countdown-label { display:block; margin-top:var(--space-sm); font-size:0.9rem; color:var(--gold-light); letter-spacing:0.2em; opacity:0.75; }
+
+/* === 境界进度 === */
+.realm-display { text-align:center; margin-top:var(--space-lg); }
+.realm-name {
+  font-size:1.4rem; color:var(--gold-light); letter-spacing:0.3em; margin-bottom:12px;
+  animation:realmPulse 2s ease-in-out infinite;
+}
+@keyframes realmPulse {
+  0%,100% { opacity:0.65; text-shadow:0 0 10px rgba(212,168,67,0.2); }
+  50% { opacity:1; text-shadow:0 0 30px rgba(212,168,67,0.7); }
+}
+.spirit-bar-track {
+  max-width:400px; margin:0 auto; height:10px; background:rgba(255,255,255,0.06);
+  border-radius:5px; overflow:hidden; border:1px solid var(--border-subtle);
+  position:relative;
+}
+.spirit-bar-track::after {
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.12),transparent);
+  animation:flowRight 1.8s linear infinite; pointer-events:none;
+}
+@keyframes flowRight {
+  0% { transform:translateX(-100%); } 100% { transform:translateX(100%); }
+}
+.spirit-bar-fill {
+  height:100%; width:0%;
+  background:linear-gradient(90deg,var(--cyan),var(--jade-light),var(--gold));
+  border-radius:5px; transition:width 1s var(--ease-smooth);
+  box-shadow:0 0 20px rgba(212,168,67,0.35),inset 0 1px 0 rgba(255,255,255,0.15);
+}
+
+/* === 仙灵视频区 === */
+.video-container {
+  position:relative; width:100%; max-width:700px; margin:0 auto;
+  border-radius:12px; overflow:hidden; border:3px solid var(--border-subtle);
+  box-shadow:0 0 40px rgba(212,168,67,0.1); background:#000;
+  transition:border-color var(--dur-normal);
+}
+.video-container:hover { border-color:var(--border-glow); }
+.hint-text {
+  text-align:center; color:rgba(212,168,67,0.45); font-size:0.85rem;
+  margin-top:var(--space-sm); letter-spacing:0.1em;
+}
+
+/* === 照片墙 · 仙影留真 === */
+.photo-grid {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+  gap:var(--space-lg); padding:var(--space-sm);
+}
+.photo-frame {
+  position:relative; border-radius:8px; overflow:hidden;
+  border:3px solid var(--border-subtle); aspect-ratio:3/4;
+  cursor:pointer; background:rgba(0,0,0,0.3);
+  transition:all var(--dur-slow); transform-style:preserve-3d; perspective:800px;
+}
+.photo-frame:hover {
+  border-color:var(--gold);
+  box-shadow:0 16px 40px rgba(212,168,67,0.25);
+  z-index:10;
+}
+.photo-frame img { width:100%; height:100%; object-fit:cover; display:block; transition:transform var(--dur-slow); }
+.photo-frame:hover img { transform:scale(1.06); }
+.photo-placeholder {
+  width:100%; height:100%; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:12px;
+  background:linear-gradient(135deg,rgba(30,26,22,0.85),rgba(20,18,14,0.9));
+  color:var(--gold); transition:transform var(--dur-slow);
+}
+.photo-frame:hover .photo-placeholder { transform:scale(1.06); }
+.photo-placeholder i { font-size:2.5rem; opacity:0.4; }
+.photo-placeholder span { font-size:0.85rem; letter-spacing:0.1em; opacity:0.5; }
+.photo-caption {
+  position:absolute; bottom:0; left:0; right:0;
+  background:linear-gradient(transparent,rgba(0,0,0,0.85));
+  color:var(--gold-light); text-align:center; padding:18px 12px 12px;
+  font-size:0.9rem; letter-spacing:0.15em;
+  opacity:0; transition:opacity var(--dur-normal);
+}
+.photo-frame:hover .photo-caption { opacity:1; }
+
+/* === 九宫格祝福 === */
+.blessing-grid {
+  display:grid; grid-template-columns:repeat(3,1fr); gap:var(--space-md);
+  max-width:520px; margin:var(--space-lg) auto 0;
+}
+.blessing-card {
+  text-align:center; padding:22px 12px;
+  background:rgba(212,168,67,0.04); border:1px solid var(--border-subtle);
+  border-radius:8px; cursor:pointer; position:relative; overflow:hidden;
+  transition:all var(--dur-normal); transform-style:preserve-3d; perspective:600px;
+}
+.blessing-card::before {
+  content:''; position:absolute; top:-50%; left:-50%; width:200%; height:200%;
+  background:radial-gradient(circle,rgba(212,168,67,0.12) 0%,transparent 70%);
+  opacity:0; transition:opacity var(--dur-normal); pointer-events:none;
+}
+.blessing-card:hover { background:rgba(212,168,67,0.1); border-color:var(--gold); box-shadow:0 8px 28px rgba(212,168,67,0.2); }
+.blessing-card:hover::before { opacity:1; }
+.blessing-card .card-icon { font-size:2rem; margin-bottom:var(--space-sm); display:block; transition:transform var(--dur-normal); }
+.blessing-card:hover .card-icon { transform:scale(1.3); animation:iconBounce 0.5s var(--ease-out); }
+@keyframes iconBounce {
+  0%,100% { transform:scale(1); } 40% { transform:scale(1.35); } 60% { transform:scale(0.9); } 80% { transform:scale(1.08); }
+}
+.blessing-card .card-text { font-size:0.9rem; letter-spacing:0.1em; color:var(--gold-light); transition:all var(--dur-normal); }
+.blessing-card:hover .card-text { color:var(--gold); text-shadow:0 0 10px rgba(212,168,67,0.4); }
+
+/* === 祝福语 === */
+.blessing-text { text-align:center; font-size:clamp(1.1rem,3vw,1.4rem); line-height:2.3; letter-spacing:0.1em; color:var(--text-secondary); }
+.blessing-text .hl {
+  color:var(--gold); font-weight:bold; font-size:1.15em; display:inline-block;
+  transition:all var(--dur-normal); cursor:default;
+}
+.blessing-text .hl:hover { text-shadow:0 0 24px rgba(212,168,67,0.8); transform:scale(1.1); }
+.blessing-text .float-char { display:inline-block; animation:charFloat 2s ease-in-out infinite; }
+.blessing-text .float-char:nth-child(1) { animation-delay:0s; }
+.blessing-text .float-char:nth-child(2) { animation-delay:0.3s; }
+.blessing-text .float-char:nth-child(3) { animation-delay:0.6s; }
+.blessing-text .float-char:nth-child(4) { animation-delay:0.9s; }
+@keyframes charFloat {
+  0%,100% { transform:translateY(0); opacity:1; }
+  50% { transform:translateY(-10px); opacity:0.5; }
+}
+
+/* === 底部 === */
+.footer-section { text-align:center; padding:var(--space-2xl) var(--space-md); color:rgba(212,168,67,0.4); letter-spacing:0.2em; font-size:0.9rem; }
+
+/* === 音乐按钮 === */
+.music-btn {
+  position:fixed; bottom:30px; right:30px; z-index:100;
+  width:48px; height:48px; border-radius:50%;
+  border:2px solid var(--border-glow); background:rgba(20,16,12,0.85);
+  color:var(--gold); cursor:pointer; font-size:1.1rem;
+  backdrop-filter:blur(8px);
+  display:flex; align-items:center; justify-content:center;
+  transition:all var(--dur-normal);
+}
+.music-btn:hover { border-color:var(--gold); box-shadow:0 0 25px rgba(212,168,67,0.35); transform:scale(1.1); }
+.music-btn.playing { animation:musicGlow 1.5s ease-in-out infinite; }
+@keyframes musicGlow {
+  0%,100% { box-shadow:0 0 10px rgba(212,168,67,0.15); }
+  50% { box-shadow:0 0 35px rgba(212,168,67,0.5); }
+}
+
+/* === 音波可视化 === */
+.viz-bars {
+  position:fixed; bottom:88px; right:30px; z-index:100;
+  display:flex; align-items:flex-end; gap:2px; height:28px;
+  opacity:0; transition:opacity var(--dur-normal); pointer-events:none;
+}
+.viz-bars.active { opacity:1; }
+.viz-bars .vbar { width:3px; background:var(--gold); border-radius:2px; transition:height 0.12s ease; }
+
+/* === 回到顶部 === */
+.back-to-top {
+  position:fixed; bottom:30px; left:30px; z-index:100;
+  width:48px; height:48px; border-radius:50%;
+  border:2px solid var(--border-glow); background:rgba(20,16,12,0.85);
+  color:var(--gold); cursor:pointer; font-size:1.1rem;
+  backdrop-filter:blur(8px);
+  display:flex; align-items:center; justify-content:center;
+  opacity:0; pointer-events:none;
+  transition:all var(--dur-normal);
+}
+.back-to-top.visible { opacity:1; pointer-events:auto; }
+.back-to-top:hover { border-color:var(--gold); box-shadow:0 0 25px rgba(212,168,67,0.35); transform:translateY(-3px); }
+
+/* === 通知 === */
+.spirit-toast {
+  position:fixed; top:24px; left:50%; transform:translateX(-50%); z-index:200;
+  background:rgba(20,16,12,0.92); border:1px solid var(--gold);
+  border-radius:28px; padding:10px 28px;
+  color:var(--gold-light); letter-spacing:0.15em; font-size:0.95rem;
+  box-shadow:0 6px 28px rgba(212,168,67,0.25);
+  animation:toastIn 0.5s var(--ease-out),toastOut 0.5s 2.8s ease forwards;
+  pointer-events:none;
+}
+@keyframes toastIn { from { transform:translateX(-50%) translateY(-80px); opacity:0; } to { transform:translateX(-50%) translateY(0); opacity:1; } }
+@keyframes toastOut { from { transform:translateX(-50%) translateY(0); opacity:1; } to { transform:translateX(-50%) translateY(-80px); opacity:0; } }
+
+/* === Modal === */
+.photo-modal {
+  display:none; position:fixed; inset:0; z-index:200;
+  background:rgba(5,4,12,0.95); justify-content:center; align-items:center; cursor:pointer;
+}
+.photo-modal.open { display:flex; animation:modalIn 0.3s ease; }
+@keyframes modalIn { from { opacity:0; } to { opacity:1; } }
+.photo-modal img {
+  max-width:90vw; max-height:90vh; border-radius:8px;
+  border:3px solid var(--border-glow);
+  box-shadow:0 0 60px rgba(212,168,67,0.2);
+  animation:modalImgIn 0.4s var(--ease-out);
+}
+@keyframes modalImgIn { from { transform:scale(0.85); opacity:0; } to { transform:scale(1); opacity:1; } }
+
+/* === 响应式 === */
+@media (max-width:768px) {
+  .scroll-section { padding:var(--space-xl) 18px; }
+  .blessing-grid { grid-template-columns:repeat(2,1fr); }
+  .photo-grid { grid-template-columns:repeat(2,1fr); }
+  .couplets { gap:16px; }
+  .gate-arch { padding:18px 40px; }
+}
+@media (max-width:480px) {
+  .blessing-grid { grid-template-columns:1fr 1fr; gap:8px; }
+  .photo-grid { grid-template-columns:1fr; }
+  .countdown-num { min-width:56px; padding:12px 6px; font-size:1.6rem; }
+}
+
+/* === 滚动淡入 === */
+.scroll-reveal { opacity:0; transform:translateY(40px); transition:all 0.8s var(--ease-out); }
+.scroll-reveal.revealed { opacity:1; transform:translateY(0); }
+
+/* === 飞剑 === */
+.flying-sword {
+  position:fixed; z-index:3; pointer-events:none;
+  font-size:2rem; animation:swordFlight linear infinite;
+  opacity:0; filter:drop-shadow(0 0 8px rgba(74,158,158,0.6));
+}
+@keyframes swordFlight {
+  0% { transform:translate(0,0) rotate(0deg); opacity:0; }
+  8% { opacity:0.65; } 92% { opacity:0.65; }
+  100% { transform:translate(105vw,-300px) rotate(720deg); opacity:0; }
+}
+
+/* === 仙兽 === */
+.spirit-beast {
+  position:fixed; z-index:3; pointer-events:none;
+  font-size:2.4rem; animation:beastSoar linear infinite;
+  opacity:0; filter:drop-shadow(0 0 6px rgba(255,255,255,0.2));
+}
+@keyframes beastSoar {
+  0% { transform:translate(0,0) scaleX(1); opacity:0; }
+  8% { opacity:0.45; } 92% { opacity:0.45; }
+  100% { transform:translate(-200px,-400px) scaleX(-1); opacity:0; }
+}
+
+/* === 花瓣 === */
+.petal {
+  position:fixed; z-index:3; pointer-events:none;
+  font-size:1.2rem; animation:petalDrift linear forwards;
+}
+@keyframes petalDrift {
+  0% { transform:translate(0,0) rotate(0deg); opacity:0.9; }
+  100% { transform:translate(80px,105vh) rotate(720deg); opacity:0; }
+}
+</style>
+</head>
+<body>
+
+<!-- 天道光束 -->
+<div class="heavenly-rays"></div>
+
+<!-- 粒子画布 -->
+<canvas id="particleCanvas"></canvas>
+<canvas id="lightningCanvas"></canvas>
+
+<!-- 自定义光标 -->
+<div id="spiritCursor">
+  <div class="core"></div>
+  <div class="ring"></div>
+  <div class="ring"></div>
+  <div class="ring"></div>
+</div>
+
+<!-- ============ 页面主体 ============ -->
+<div class="page-wrapper">
+
+  <!-- 仙门 -->
+  <header class="heavenly-gate" id="heavenlyGate">
+    <div class="gate-arch" id="gateArch">
+      <h1 class="gate-title">大 道 长 生</h1>
+      <p class="gate-subtitle">· 修仙贺寿 ·</p>
+    </div>
+  </header>
+
+  <!-- 对联 -->
+  <div class="couplets">
+    <div class="couplet-left">仙道漫漫贺芳辰</div>
+    <div class="couplet-right">灵气长存祝永春</div>
+  </div>
+
+  <!-- 主卷轴 -->
+  <main class="main-scroll">
+
+    <!-- 天机倒计时 -->
+    <section class="scroll-section scroll-reveal">
+      <div class="scroll-rod left"></div><div class="scroll-rod right"></div>
+      <h2 class="section-title">
+        <span class="shimmer-bar"></span>
+        <span class="icon">🔮</span> 天 机 倒 数 <span class="icon">🔮</span>
+      </h2>
+      <div class="countdown-grid" id="countdown">
+        <div class="countdown-unit"><span class="countdown-num" id="cdDays">00</span><span class="countdown-label">日</span></div>
+        <div class="countdown-unit"><span class="countdown-num" id="cdHours">00</span><span class="countdown-label">时</span></div>
+        <div class="countdown-unit"><span class="countdown-num" id="cdMinutes">00</span><span class="countdown-label">分</span></div>
+        <div class="countdown-unit"><span class="countdown-num" id="cdSeconds">00</span><span class="countdown-label">秒</span></div>
+      </div>
+      <div class="realm-display">
+        <div class="realm-name" id="realmName">炼气期 · 静待突破</div>
+        <div class="spirit-bar-track"><div class="spirit-bar-fill" id="spiritBar"></div></div>
+      </div>
+    </section>
+
+    <!-- 灵影仙踪 -->
+    <section class="scroll-section scroll-reveal">
+      <div class="scroll-rod left"></div><div class="scroll-rod right"></div>
+      <h2 class="section-title">
+        <span class="shimmer-bar"></span>
+        <span class="icon">📜</span> 灵 影 仙 踪 <span class="icon">📜</span>
+      </h2>
+      <div class="video-container" id="videoContainer">
+        <canvas id="spiritVideo" style="width:100%;aspect-ratio:16/9;display:block;border-radius:9px;"></canvas>
+        <div style="position:absolute;bottom:10px;right:15px;z-index:10;display:flex;gap:8px;">
+          <button onclick="restartSpiritVideo()" style="background:rgba(212,168,67,0.15);border:1px solid rgba(212,168,67,0.3);color:var(--gold);padding:5px 14px;border-radius:20px;cursor:pointer;font-family:inherit;font-size:0.85rem;letter-spacing:0.1em;transition:all 0.3s;" onmouseover="this.style.background='rgba(212,168,67,0.3)'" onmouseout="this.style.background='rgba(212,168,67,0.15)'">🔄 重播</button>
+        </div>
+      </div>
+      <p class="hint-text"><i class="fas fa-magic"></i> 仙灵自动演绎 · 灵气化影</p>
+    </section>
+
+    <!-- 仙影留真 -->
+    <section class="scroll-section scroll-reveal">
+      <div class="scroll-rod left"></div><div class="scroll-rod right"></div>
+      <h2 class="section-title">
+        <span class="shimmer-bar"></span>
+        <span class="icon">🖼️</span> 仙 影 留 真 <span class="icon">🖼️</span>
+      </h2>
+      <div class="photo-grid" id="photoGallery">
+        <div class="photo-frame"><img src="img/photo1.jpg" alt="仙影其一" loading="lazy"><div class="photo-caption">道骨仙风</div></div>
+        <div class="photo-frame"><div class="photo-placeholder"><i class="fas fa-image"></i><span>仙影其二</span></div><div class="photo-caption">灵气逼人</div></div>
+        <div class="photo-frame"><div class="photo-placeholder"><i class="fas fa-image"></i><span>仙影其三</span></div><div class="photo-caption">风华绝代</div></div>
+        <div class="photo-frame"><div class="photo-placeholder"><i class="fas fa-image"></i><span>仙影其四</span></div><div class="photo-caption">仙姿佚貌</div></div>
+      </div>
+      <p class="hint-text" style="margin-top:12px;"><i class="fas fa-info-circle"></i> 将照片放入 img 文件夹并替换路径</p>
+    </section>
+
+    <!-- 仙门贺词 -->
+    <section class="scroll-section scroll-reveal">
+      <div class="scroll-rod left"></div><div class="scroll-rod right"></div>
+      <h2 class="section-title">
+        <span class="shimmer-bar"></span>
+        <span class="icon">🙏</span> 仙 门 贺 词 <span class="icon">🙏</span>
+      </h2>
+      <div class="blessing-text">
+        <p>恭祝<span class="float-char">🎂</span><span class="hl">道友</span><span class="float-char">🎂</span> 生辰吉乐！</p>
+        <p style="margin-top:14px;">愿君<span class="hl">金丹大成</span>，<span class="hl">元婴出窍</span>，</p>
+        <p>修为精进，<span class="hl">大道可期</span>！</p>
+        <p style="margin-top:14px;">灵气长存护玉体，仙缘永驻伴芳华。</p>
+        <p style="margin-top:14px;">岁岁年年<span class="hl">仙颜不老</span>，朝朝暮暮<span class="hl">福寿绵长</span>！</p>
+      </div>
+      <div class="blessing-grid">
+        <div class="blessing-card"><span class="card-icon">🧘</span><span class="card-text">金丹大成</span></div>
+        <div class="blessing-card"><span class="card-icon">⚔️</span><span class="card-text">剑道通神</span></div>
+        <div class="blessing-card"><span class="card-icon">🌸</span><span class="card-text">仙颜永驻</span></div>
+        <div class="blessing-card"><span class="card-icon">💎</span><span class="card-text">灵脉贯通</span></div>
+        <div class="blessing-card"><span class="card-icon">🐉</span><span class="card-text">龙脉护体</span></div>
+        <div class="blessing-card"><span class="card-icon">🌟</span><span class="card-text">飞升在即</span></div>
+        <div class="blessing-card"><span class="card-icon">☯️</span><span class="card-text">阴阳调和</span></div>
+        <div class="blessing-card"><span class="card-icon">🏔️</span><span class="card-text">仙山有路</span></div>
+        <div class="blessing-card"><span class="card-icon">🔥</span><span class="card-text">丹火纯青</span></div>
+      </div>
+    </section>
+
+    <!-- 仙门留言 -->
+    <section class="scroll-section scroll-reveal">
+      <div class="scroll-rod left"></div><div class="scroll-rod right"></div>
+      <h2 class="section-title">
+        <span class="shimmer-bar"></span>
+        <span class="icon">✍️</span> 仙 门 留 言 <span class="icon">✍️</span>
+      </h2>
+      <div style="text-align:center;">
+        <p style="color:var(--text-secondary);line-height:2.2;letter-spacing:0.1em;">
+          诸天万界道友齐聚于此，共贺生辰之喜。<br>
+          愿道友在新的一岁中，修为大进，仙途坦荡！
+        </p>
+        <p style="color:var(--gold);margin-top:var(--space-lg);font-size:1.4rem;letter-spacing:0.3em;">
+          🎂 七月初一 · 紫气东来 🎂
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer-section">
+    <p>⚡ 大道长生 · 修仙贺寿 ⚡</p>
+    <p style="margin-top:8px;">二零二六年七月一日 · 丙午年</p>
+  </footer>
+</div>
+
+<!-- 照片 Modal -->
+<div class="photo-modal" id="photoModal" onclick="this.classList.remove('open')">
+  <img id="modalImage" src="" alt="仙影">
+</div>
+
+<!-- 音乐按钮 -->
+<button class="music-btn" id="musicBtn" title="仙乐"><i class="fas fa-music"></i></button>
+<div class="viz-bars" id="vizBars"><div class="vbar"></div><div class="vbar"></div><div class="vbar"></div><div class="vbar"></div><div class="vbar"></div><div class="vbar"></div><div class="vbar"></div><div class="vbar"></div></div>
+
+<!-- 回到顶部 -->
+<button class="back-to-top" id="backToTop" title="御剑回顶" onclick="window.scrollTo({top:0,behavior:'smooth'})"><i class="fas fa-arrow-up"></i></button>
+
+<script>
+// ============================================================
+//  修仙贺寿 · 灵气引擎 & 交互系统
+//  Architecture: ParticleEngine / LightningSystem / CursorTrail
+//                ClickBurst / DaoPulse / CountdownRealm
+//                SpiritVideo / FlyingSwords / SpiritBeasts
+//                PetalSystem / MusicSystem / ScrollReveal
+// ============================================================
+
+// ==================== 工具函数 ====================
+const $ = (s, p=document) => p.querySelector(s);
+const $$ = (s, p=document) => [...p.querySelectorAll(s)];
+const rand = (min,max) => Math.random()*(max-min)+min;
+const randInt = (min,max) => Math.floor(rand(min,max+1));
+const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+const {sin,cos,PI,sqrt,atan2,abs} = Math;
+
+// ==================== 状态中心 ====================
+const State = {
+  mouseX: -999, mouseY: -999,
+  mouseOnScreen: false,
+  isMobile: window.innerWidth < 768,
+  musicPlaying: false,
+  audioCtx: null,
+  analyser: null,
+};
+
+// ==================== 自定义光标 ====================
+const cursor = $('#spiritCursor');
+let cursorX = -100, cursorY = -100;
+let targetCX = -100, targetCY = -100;
+
+document.addEventListener('mousemove', e => {
+  targetCX = e.clientX; targetCY = e.clientY;
+  State.mouseX = e.clientX; State.mouseY = e.clientY;
+  State.mouseOnScreen = true;
+  if (!State.isMobile) cursor.style.opacity = '1';
+});
+document.addEventListener('mouseleave', () => { State.mouseOnScreen = false; if (!State.isMobile) cursor.style.opacity = '0'; });
+document.addEventListener('mouseenter', () => { State.mouseOnScreen = true; });
+
+// Hover detection
+const interactiveSel = 'a,button,.blessing-card,.photo-frame,.music-btn,.back-to-top,[data-tilt],.couplet-left,.couplet-right';
+document.addEventListener('mouseover', e => {
+  if (e.target.closest(interactiveSel)) cursor.classList.add('hovering');
+});
+document.addEventListener('mouseout', e => {
+  if (e.target.closest(interactiveSel)) cursor.classList.remove('hovering');
+});
+document.addEventListener('mousedown', () => cursor.classList.add('clicking'));
+document.addEventListener('mouseup', () => cursor.classList.remove('clicking'));
+
+function animateCursor() {
+  cursorX += (targetCX - cursorX) * 0.22;
+  cursorY += (targetCY - cursorY) * 0.22;
+  cursor.style.left = cursorX + 'px';
+  cursor.style.top = cursorY + 'px';
+  requestAnimationFrame(animateCursor);
+}
+if (!State.isMobile) animateCursor();
+
+// ==================== 光标拖尾 ====================
+let trailPoints = [];
+const MAX_TRAIL = 25;
+document.addEventListener('mousemove', e => {
+  trailPoints.push({x:e.clientX, y:e.clientY, t:performance.now()});
+  if (trailPoints.length > MAX_TRAIL) trailPoints.shift();
+});
+
+function spawnTrailDot(x, y) {
+  const dot = document.createElement('div');
+  const size = rand(2,5);
+  const colors = ['rgba(240,214,138,0.6)','rgba(212,168,67,0.4)','rgba(168,216,234,0.5)'];
+  dot.style.cssText = `
+    position:fixed;z-index:9996;pointer-events:none;border-radius:50%;
+    left:${x}px;top:${y}px;width:${size}px;height:${size}px;
+    background:${pick(colors)};box-shadow:0 0 ${size*3}px ${pick(colors)};
+    animation:trailFade 0.7s ease-out forwards;
+  `;
+  document.body.appendChild(dot);
+  dot.addEventListener('animationend', () => dot.remove());
+}
+// Inject trail fade keyframes
+const trailStyle = document.createElement('style');
+trailStyle.textContent = '@keyframes trailFade{0%{transform:translate(-50%,-50%) scale(1);opacity:0.8}100%{transform:translate(-50%,-50%) scale(0);opacity:0}}';
+document.head.appendChild(trailStyle);
+
+let lastTrailTime = 0;
+function trailLoop() {
+  if (!State.mouseOnScreen || State.isMobile) { requestAnimationFrame(trailLoop); return; }
+  const now = performance.now();
+  if (now - lastTrailTime > 28 && trailPoints.length > 1) {
+    const pt = trailPoints[Math.max(0, trailPoints.length - 4)];
+    spawnTrailDot(pt.x, pt.y);
+    lastTrailTime = now;
+  }
+  requestAnimationFrame(trailLoop);
+}
+trailLoop();
+
+// ==================== 点击爆发 ====================
+function burst(x, y, count=22) {
+  // 粒子
+  for (let i=0; i<count; i++) {
+    const angle = (PI*2/count)*i + rand(-0.3,0.3);
+    const dist = rand(40,100);
+    const p = document.createElement('div');
+    p.className = 'click-particle';
+    const isGold = Math.random() < 0.45;
+    const color = isGold ? `rgba(240,214,138,${rand(0.6,1)})` : `rgba(168,216,234,${rand(0.4,0.8)})`;
+    const size = rand(2,6);
+    p.style.cssText = `
+      left:${x}px;top:${y}px;width:${size}px;height:${size}px;
+      background:${color};box-shadow:0 0 ${size*4}px ${color};
+      --bx:${cos(angle)*dist}px;--by:${sin(angle)*dist}px;
+      animation-duration:${rand(0.5,1.1)}s;
+    `;
+    document.body.appendChild(p);
+    p.addEventListener('animationend', () => p.remove());
+  }
+  // 涟漪
+  const ripple = document.createElement('div');
+  ripple.className = 'click-ripple';
+  ripple.style.cssText = `left:${x}px;top:${y}px;`;
+  document.body.appendChild(ripple);
+  ripple.addEventListener('animationend', () => ripple.remove());
+}
+
+document.addEventListener('click', e => burst(e.clientX, e.clientY));
+document.addEventListener('dblclick', e => {
+  for (let i=0; i<3; i++) setTimeout(() => burst(e.clientX+rand(-80,80), e.clientY+rand(-80,80), 30), i*80);
+});
+
+// 触摸支持
+document.addEventListener('touchstart', e => {
+  if (e.touches.length === 1) {
+    const t = e.touches[0];
+    burst(t.clientX, t.clientY, 16);
+  }
+}, {passive:true});
+
+// ==================== 道韵脉冲 ====================
+function daoPulse() {
+  const ring = document.createElement('div');
+  ring.className = 'dao-pulse';
+  document.body.appendChild(ring);
+  ring.addEventListener('animationend', () => ring.remove());
+}
+setInterval(daoPulse, 9000);
+setTimeout(daoPulse, 2000);
+setTimeout(daoPulse, 5500);
+
+// ==================== 灵气粒子引擎 ====================
+const pCanvas = $('#particleCanvas');
+const pCtx = pCanvas.getContext('2d');
+let particles = [];
+const burstParticles = [];
+
+function resizePCanvas() {
+  pCanvas.width = window.innerWidth;
+  pCanvas.height = window.innerHeight;
+}
+resizePCanvas();
+window.addEventListener('resize', () => { resizePCanvas(); initParticles(); });
+
+// 五行色彩
+const FIVE_ELEMENTS = {
+  metal: {r:245,g:240,b:224,glow:'rgba(245,240,224,0.5)'},
+  wood:  {r:107,g:155,b:107,glow:'rgba(107,155,107,0.5)'},
+  water: {r:59,g:125,b:216,glow:'rgba(59,125,216,0.5)'},
+  fire:  {r:216,g:69,b:59,glow:'rgba(216,69,59,0.5)'},
+  earth: {r:196,g:164,b:90,glow:'rgba(196,164,90,0.5)'},
+  gold:  {r:240,g:214,b:138,glow:'rgba(240,214,138,0.6)'},
+  spirit:{r:168,g:216,b:234,glow:'rgba(168,216,234,0.5)'},
+  purple:{r:139,g:92,b:246,glow:'rgba(139,92,246,0.5)'},
+};
+const elemKeys = Object.keys(FIVE_ELEMENTS);
+
+class Particle {
+  constructor() { this.reset(); this.y = rand(0, pCanvas.height); }
+  reset() {
+    this.x = rand(0, pCanvas.width);
+    this.y = pCanvas.height + 30;
+    this.size = rand(1, 3.2);
+    this.speedY = -rand(0.2, 0.7);
+    this.speedX = rand(-0.25, 0.25);
+    this.opacity = rand(0.15, 0.6);
+
+    const r = Math.random();
+    if (r < 0.28) this.element = 'gold';
+    else if (r < 0.48) this.element = 'spirit';
+    else if (r < 0.58) this.element = 'purple';
+    else { const fe = ['metal','wood','water','fire','earth']; this.element = fe[randInt(0,4)]; }
+
+    const c = FIVE_ELEMENTS[this.element];
+    this.color = `rgba(${c.r},${c.g},${c.b},${this.opacity})`;
+    this.glowColor = c.glow;
+
+    this.life = rand(200, 400);
+    this.age = 0;
+    this.phase = rand(0, PI*2);
+    this.phaseSpeed = rand(-0.02, 0.02);
+
+    // 五行行为差异
+    if (this.element === 'fire') { this.speedY *= 1.6; this.size *= 0.75; }
+    else if (this.element === 'water') { this.speedX *= 2; this.phaseSpeed *= 2; }
+    else if (this.element === 'earth') { this.speedY *= 0.55; this.size *= 1.3; }
+    else if (this.element === 'wood') { this.phaseSpeed *= 0.4; this.speedY *= 0.75; }
+    else if (this.element === 'purple') { this.size *= 0.9; this.speedY *= 1.3; }
+  }
+  update() {
+    this.age++; this.y += this.speedY; this.phase += this.phaseSpeed;
+    this.x += this.speedX + sin(this.phase) * 0.35;
+
+    // 鼠标漩涡
+    const dx = State.mouseX - this.x, dy = State.mouseY - this.y;
+    const dist = sqrt(dx*dx + dy*dy);
+    if (dist < 200 && dist > 1 && State.mouseOnScreen) {
+      const force = (200 - dist) / 200 * 0.55;
+      this.x += (-dy / dist * force * 0.45); // 切向力
+      this.y += (dx / dist * force * 0.45);
+      this.x += dx / dist * force * 0.18;    // 引力
+      this.y += dy / dist * force * 0.18;
+    }
+
+    if (this.age > this.life || this.y < -30) this.reset();
+  }
+  draw(ctx) {
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size, 0, PI*2);
+    ctx.fillStyle = this.color;
+    ctx.shadowColor = this.glowColor;
+    ctx.shadowBlur = this.size * 3.5;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+}
+
+class BurstParticle {
+  constructor(x,y,vx,vy,element) {
+    this.x=x; this.y=y; this.vx=vx; this.vy=vy; this.life=1;
+    this.decay=rand(0.012,0.035); this.size=rand(1.5,3.5);
+    const c = FIVE_ELEMENTS[element||'gold'];
+    this.color=`rgba(${c.r},${c.g},${c.b},1)`; this.glowColor=c.glow;
+  }
+  update() { this.x+=this.vx; this.y+=this.vy; this.vy+=0.015; this.life-=this.decay; }
+  draw(ctx) {
+    ctx.beginPath(); ctx.arc(this.x,this.y,this.size,0,PI*2);
+    ctx.fillStyle=this.color.replace('1)',`${this.life})`);
+    ctx.shadowColor=this.glowColor; ctx.shadowBlur=this.size*3*this.life;
+    ctx.fill(); ctx.shadowBlur=0;
+  }
+  get alive() { return this.life>0; }
+}
+
+function initParticles() {
+  const density = Math.min(Math.floor((pCanvas.width * pCanvas.height) / 6500), 200);
+  particles = Array.from({length:density}, () => new Particle());
+}
+initParticles();
+
+function addBurstParticles(x, y, count=10) {
+  for (let i=0; i<count; i++) {
+    const angle = rand(0, PI*2);
+    const speed = rand(1, 4);
+    const el = Math.random() < 0.5 ? 'gold' : pick(elemKeys);
+    particles.push(new BurstParticle(x, y, cos(angle)*speed, sin(angle)*speed, el));
+  }
+}
+
+// 鼠标悬停检测（用于粒子漩涡增强）
+document.addEventListener('mousemove', e => {
+  State.mouseX = e.clientX; State.mouseY = e.clientY;
+});
+document.addEventListener('touchmove', e => {
+  State.mouseX = e.touches[0].clientX;
+  State.mouseY = e.touches[0].clientY;
+}, {passive:true});
+
+function animateParticles() {
+  pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+
+  // 分离burst粒子
+  const alive = [];
+  particles.forEach(p => {
+    p.update();
+    if (p instanceof BurstParticle) {
+      if (p.alive) alive.push(p);
+      else return;
+    }
+    p.draw(pCtx);
+  });
+  particles = particles.filter(p => !(p instanceof BurstParticle) || p.alive);
+
+  // 星座连线
+  const CONNECT = 130;
+  const regularParticles = particles.filter(p => !(p instanceof BurstParticle));
+  for (let i=0; i<regularParticles.length; i++) {
+    const a = regularParticles[i];
+    for (let j=i+1; j<regularParticles.length; j++) {
+      const b = regularParticles[j];
+      const dx = a.x-b.x, dy = a.y-b.y, dist = sqrt(dx*dx+dy*dy);
+      if (dist < CONNECT) {
+        const alpha = (1 - dist/CONNECT) * 0.1;
+        pCtx.beginPath(); pCtx.moveTo(a.x,a.y); pCtx.lineTo(b.x,b.y);
+        pCtx.strokeStyle = `rgba(212,168,67,${alpha})`;
+        pCtx.lineWidth = 0.4; pCtx.stroke();
+      }
+    }
+  }
+
+  // 鼠标光晕
+  if (State.mouseOnScreen) {
+    const g = pCtx.createRadialGradient(State.mouseX, State.mouseY, 0, State.mouseX, State.mouseY, 70);
+    g.addColorStop(0,'rgba(240,214,138,0.07)'); g.addColorStop(1,'rgba(240,214,138,0)');
+    pCtx.fillStyle = g; pCtx.fillRect(State.mouseX-70, State.mouseY-70, 140, 140);
+  }
+
+  requestAnimationFrame(animateParticles);
+}
+animateParticles();
+
+// ==================== 劫雷系统 ====================
+const lCanvas = $('#lightningCanvas');
+const lCtx = lCanvas.getContext('2d');
+let lightningBolts = [];
+
+function resizeLCanvas() { lCanvas.width = window.innerWidth; lCanvas.height = window.innerHeight; }
+resizeLCanvas();
+window.addEventListener('resize', resizeLCanvas);
+
+class LightningBolt {
+  constructor() {
+    this.startX = rand(0, lCanvas.width);
+    this.startY = 0;
+    this.points = this.generate();
+    this.life = 1;
+    this.decay = rand(0.03, 0.07);
+    this.color = Math.random() < 0.6 ? '180,130,255' : '240,214,138';
+  }
+  generate() {
+    const points = [{x: this.startX, y: 0}];
+    let x = this.startX, y = 0;
+    const segments = randInt(6, 14);
+    for (let i=0; i<segments; i++) {
+      x += rand(-60, 60);
+      y += rand(30, 70);
+      points.push({x, y});
+    }
+    points.push({x: x+rand(-80,80), y: lCanvas.height});
+    return points;
+  }
+  draw(ctx) {
+    ctx.save();
+    ctx.globalAlpha = this.life;
+    ctx.shadowColor = `rgba(${this.color},0.8)`;
+    ctx.shadowBlur = 15;
+
+    // 主闪电
+    ctx.strokeStyle = `rgba(${this.color},${this.life})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(this.points[0].x, this.points[0].y);
+    for (let i=1; i<this.points.length; i++) {
+      ctx.lineTo(this.points[i].x, this.points[i].y);
+    }
+    ctx.stroke();
+
+    // 分支闪电
+    ctx.lineWidth = 0.8;
+    ctx.globalAlpha = this.life * 0.5;
+    ctx.strokeStyle = `rgba(${this.color},${this.life*0.4})`;
+    for (let i=2; i<this.points.length-1; i+=2) {
+      ctx.beginPath();
+      ctx.moveTo(this.points[i].x, this.points[i].y);
+      const bx = this.points[i].x + rand(-40,40);
+      const by = this.points[i].y + rand(20,50);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+function animateLightning() {
+  lCtx.clearRect(0, 0, lCanvas.width, lCanvas.height);
+
+  // 随机生成劫雷
+  if (Math.random() < 0.008) {
+    lightningBolts.push(new LightningBolt());
+  }
+
+  lightningBolts = lightningBolts.filter(b => {
+    b.life -= b.decay;
+    if (b.life > 0) { b.draw(lCtx); return true; }
+    return false;
+  });
+
+  requestAnimationFrame(animateLightning);
+}
+animateLightning();
+
+// ==================== 3D 卡片倾斜 ====================
+function init3DTilt() {
+  $$('.blessing-card, .photo-frame').forEach(card => {
+    card.addEventListener('mousemove', e => {
+      const rect = card.getBoundingClientRect();
+      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+      const cx = rect.width/2, cy = rect.height/2;
+      const rx = (y-cy)/cy * -10, ry = (x-cx)/cx * 10;
+      card.style.transform = `perspective(700px) rotateX(${rx}deg) rotateY(${ry}deg) scale(1.03)`;
+    });
+    card.addEventListener('mouseleave', () => {
+      card.style.transform = 'perspective(700px) rotateX(0) rotateY(0) scale(1)';
+    });
+  });
+}
+init3DTilt();
+
+// 仙门3D跟随
+const gateArch = $('#gateArch');
+if (gateArch && !State.isMobile) {
+  document.addEventListener('mousemove', e => {
+    const rect = gateArch.getBoundingClientRect();
+    const cx = rect.left + rect.width/2, cy = rect.top + rect.height/2;
+    const rx = (e.clientY - cy) / window.innerHeight * -6;
+    const ry = (e.clientX - cx) / window.innerWidth * 6;
+    gateArch.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+  });
+}
+
+// ==================== 倒计时系统 ====================
+const BIRTHDAY = new Date(2026, 6, 1); // 7月1日
+if (BIRTHDAY < new Date()) BIRTHDAY.setFullYear(BIRTHDAY.getFullYear() + 1);
+const TOTAL_SECS = Math.floor((BIRTHDAY - new Date()) / 1000);
+const INITIAL_TOTAL = TOTAL_SECS;
+
+let prevSecs = -1, prevMins = -1, prevHrs = -1, prevDys = -1;
+let prevRealmIdx = -1;
+
+function flipNum(el, val) {
+  if (el.textContent === val) return;
+  el.textContent = val;
+  el.classList.remove('flipping');
+  void el.offsetWidth;
+  el.classList.add('flipping');
+}
+
+const REALMS = [
+  { max:0.15, name:'炼气期 · 静待突破', color:'#a8d8ea' },
+  { max:0.30, name:'筑基期 · 灵脉初成', color:'#7cb77b' },
+  { max:0.45, name:'金丹期 · 丹火纯青', color:'#f0d68a' },
+  { max:0.60, name:'元婴期 · 元神出窍', color:'#f0a060' },
+  { max:0.75, name:'化神期 · 天人感应', color:'#d4a843' },
+  { max:0.90, name:'合体期 · 道法自然', color:'#b794f4' },
+  { max:1.00, name:'大乘期 · 即将飞升', color:'#8b5cf6' },
+];
+
+function updateCountdown() {
+  const diff = BIRTHDAY - new Date();
+  if (diff <= 0) {
+    $('#cdDays').textContent='🎉'; $('#cdHours').textContent='🎂';
+    $('#cdMinutes').textContent='🥳'; $('#cdSeconds').textContent='✨';
+    $('#realmName').textContent='渡劫飞升 · 生日快乐！';
+    $('#spiritBar').style.width='100%';
+    triggerAscension();
+    return;
+  }
+  const ts = Math.floor(diff/1000);
+  const d = Math.floor(ts/86400), h = Math.floor((ts%86400)/3600);
+  const m = Math.floor((ts%3600)/60), s = ts%60;
+
+  flipNum($('#cdSeconds'), String(s).padStart(2,'0'));
+  flipNum($('#cdMinutes'), String(m).padStart(2,'0'));
+  flipNum($('#cdHours'), String(h).padStart(2,'0'));
+  flipNum($('#cdDays'), String(d).padStart(2,'0'));
+
+  const progress = 1 - (ts / INITIAL_TOTAL);
+  $('#spiritBar').style.width = Math.floor(progress*100) + '%';
+
+  const realm = REALMS.find(r => progress <= r.max) || REALMS[REALMS.length-1];
+  const realmIdx = REALMS.indexOf(realm);
+  if (realmIdx !== prevRealmIdx && prevRealmIdx >= 0) {
+    toast(`⚡ 突破！进入 ${realm.name}`);
+    addBurstParticles(window.innerWidth/2, window.innerHeight/2, 30);
+    setTimeout(() => addBurstParticles(window.innerWidth/2, window.innerHeight/2, 20), 400);
+  }
+  $('#realmName').textContent = realm.name;
+  prevRealmIdx = realmIdx;
+}
+updateCountdown();
+setInterval(updateCountdown, 250);
+
+function triggerAscension() {
+  for (let i=0; i<6; i++) {
+    setTimeout(() => {
+      addBurstParticles(window.innerWidth/2 + rand(-300,300), window.innerHeight/2 + rand(-300,300), 40);
+      daoPulse();
+    }, i*400);
+  }
+}
+
+// ==================== 通知系统 ====================
+function toast(msg) {
+  const el = document.createElement('div');
+  el.className = 'spirit-toast'; el.textContent = msg;
+  document.body.appendChild(el);
+  el.addEventListener('animationend', e => {
+    if (e.animationName === 'toastOut') el.remove();
+  });
+}
+
+// ==================== 仙灵视频 Canvas ====================
+const svCanvas = $('#spiritVideo');
+const svCtx = svCanvas.getContext('2d');
+let svFrame, svStart = 0;
+let svStars=[], svOrbs=[], svTexts=[], svSwords=[], svGlows=[], svPetals=[];
+
+function resizeSV() {
+  const c = $('#videoContainer');
+  const w = c.clientWidth;
+  svCanvas.width = w; svCanvas.height = w * 9/16;
+}
+
+const userPhoto = new Image();
+userPhoto.src = 'img/photo1.jpg';
+let photoReady = false;
+userPhoto.onload = () => { photoReady = true; };
+userPhoto.onerror = () => { photoReady = false; };
+
+function initSVScene() {
+  const w=svCanvas.width, h=svCanvas.height;
+  svStars=[]; svOrbs=[]; svTexts=[]; svSwords=[]; svGlows=[]; svPetals=[];
+
+  for (let i=0; i<130; i++) {
+    svStars.push({x:rand(0,w),y:rand(0,h),r:rand(0.3,1.6),twinkle:rand(0,PI*2),speed:rand(0.004,0.02),hue:Math.random()<0.35?42:200});
+  }
+  for (let i=0; i<6; i++) {
+    svOrbs.push({x:rand(w*0.1,w*0.9),y:rand(h*0.2,h*0.7),r:rand(12,30),phase:rand(0,PI*2),speed:rand(0.004,0.014),driftX:rand(-0.3,0.3),driftY:rand(-0.3,0.3)});
+  }
+  for (let i=0; i<10; i++) {
+    svPetals.push({angle:(PI*2/10)*i,dist:0,targetDist:rand(20,40),phase:rand(0,PI*2),speed:rand(0.002,0.006),delay:rand(4,12)});
+  }
+  svTexts = [
+    {text:'七月初一',time:1.5,dur:3.5,size:48},
+    {text:'紫气东来',time:5.5,dur:3.5,size:44},
+    {text:'大道长生',time:9.5,dur:4,size:52},
+    {text:'生日快乐',time:14,dur:5,size:56},
+    {text:'金丹大成 · 飞升在即',time:19.5,dur:5,size:32},
+  ];
+  svStart = performance.now();
+}
+
+function drawSV(timestamp) {
+  const w=svCanvas.width, h=svCanvas.height;
+  const elapsed = (timestamp - svStart)/1000;
+  const ctx = svCtx;
+
+  // 虚空背景
+  const bg = ctx.createRadialGradient(w/2,h/2,0,w/2,h/2,w*0.8);
+  bg.addColorStop(0,'#1a1620'); bg.addColorStop(0.5,'#0e0b15'); bg.addColorStop(1,'#060410');
+  ctx.fillStyle=bg; ctx.fillRect(0,0,w,h);
+
+  // 星辰
+  svStars.forEach(s=>{
+    s.twinkle+=s.speed;
+    const a=0.25+sin(s.twinkle)*0.35+0.4;
+    ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,PI*2);
+    ctx.fillStyle=s.hue===42?`rgba(240,214,138,${a})`:`rgba(168,216,234,${a})`;
+    ctx.shadowColor=s.hue===42?'rgba(240,214,138,0.5)':'rgba(168,216,234,0.4)';
+    ctx.shadowBlur=s.r*4; ctx.fill();
+  });
+  ctx.shadowBlur=0;
+
+  // 莲花
+  const lx=w*0.75, ly=h*0.22;
+  svPetals.forEach(p=>{
+    if(elapsed>p.delay){p.dist=p.targetDist*Math.min(1,(elapsed-p.delay)/3);p.phase+=p.speed;}
+    const px=lx+cos(p.angle+p.phase)*p.dist, py=ly+sin(p.angle+p.phase)*p.dist;
+    if(p.dist>0){ctx.beginPath();ctx.ellipse(px,py,4,2,p.angle,0,PI*2);ctx.fillStyle='rgba(240,214,138,0.25)';ctx.shadowColor='rgba(240,214,138,0.35)';ctx.shadowBlur=6;ctx.fill();ctx.shadowBlur=0;}
+  });
+
+  // 飞剑
+  if(elapsed>2&&Math.random()<0.018){svSwords.push({x:-60,y:rand(h*0.15,h*0.7),speed:rand(4,9),len:rand(50,130),alpha:rand(0.5,0.8),hue:Math.random()<0.5?42:195});}
+  svSwords=svSwords.filter(s=>s.x<w+200);
+  svSwords.forEach(s=>{s.x+=s.speed;const g=ctx.createLinearGradient(s.x-s.len,0,s.x,0);const c=s.hue===42?'212,168,67':'74,158,158';g.addColorStop(0,`rgba(${c},0)`);g.addColorStop(0.5,`rgba(${c},${s.alpha})`);g.addColorStop(1,`rgba(${c},0)`);ctx.strokeStyle=g;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(s.x-s.len,s.y);ctx.lineTo(s.x,s.y+sin(s.x*0.05)*10);ctx.stroke();});
+
+  // 灵气光球
+  svOrbs.forEach(o=>{o.phase+=o.speed;o.x+=sin(o.phase*1.7)*o.driftX;o.y+=cos(o.phase*1.3)*o.driftY;o.r+=sin(o.phase*0.7)*0.2;const a=0.06+sin(o.phase)*0.04+0.04;const g=ctx.createRadialGradient(o.x,o.y,0,o.x,o.y,o.r);g.addColorStop(0,`rgba(240,214,138,${a*2})`);g.addColorStop(0.5,`rgba(240,214,138,${a})`);g.addColorStop(1,'rgba(240,214,138,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,PI*2);ctx.fill();});
+
+  // 中央灵气
+  const ca=0.12+sin(elapsed*0.5)*0.04;
+  const cg=ctx.createRadialGradient(w/2,h/2,w*0.05,w/2,h/2,w*0.45);
+  cg.addColorStop(0,`rgba(240,214,138,${ca})`);cg.addColorStop(0.5,`rgba(212,168,67,${ca*0.5})`);cg.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=cg;ctx.fillRect(0,0,w,h);
+
+  // 旋转灵气环 (4层)
+  ctx.save();ctx.translate(w/2,h/2);
+  for(let i=0;i<4;i++){const rot=elapsed*0.3+i*PI*2/4;const rr=w*0.11+i*w*0.07;ctx.save();ctx.rotate(rot*0.01+i*0.3);ctx.beginPath();ctx.arc(0,0,rr,0,PI*1.2);ctx.strokeStyle=`rgba(240,214,138,${0.1+i*0.05})`;ctx.lineWidth=i===0?2:1;ctx.setLineDash([6,18+i*12]);ctx.lineDashOffset=elapsed*30*(1+i*0.5);ctx.stroke();ctx.setLineDash([]);ctx.restore();}
+  ctx.restore();
+
+  // 照片展示
+  if(photoReady&&elapsed>3&&elapsed<9){
+    const pa=elapsed<4?(elapsed-3)*0.6:elapsed>8?(9-elapsed)*0.6:0.6;
+    const ps=Math.min(w*0.22,h*0.55),px=w/2-ps/2,py=h/2-ps/2;
+    const glow=ctx.createRadialGradient(w/2,h/2,ps*0.35,w/2,h/2,ps*0.9);
+    glow.addColorStop(0,'rgba(240,214,138,0)');glow.addColorStop(0.5,`rgba(240,214,138,${pa*0.6})`);glow.addColorStop(1,'rgba(240,214,138,0)');
+    ctx.fillStyle=glow;ctx.fillRect(px-30,py-30,ps+60,ps+60);
+    ctx.strokeStyle=`rgba(212,168,67,${pa})`;ctx.lineWidth=2;ctx.shadowColor=`rgba(240,214,138,${pa})`;ctx.shadowBlur=25;
+    ctx.beginPath();ctx.roundRect(px-3,py-3,ps+6,ps+6,6);ctx.stroke();ctx.shadowBlur=0;
+    ctx.globalAlpha=pa;ctx.beginPath();ctx.roundRect(px,py,ps,ps,4);ctx.clip();ctx.drawImage(userPhoto,px,py,ps,ps);ctx.globalAlpha=1;
+  }
+
+  // 祝福文字
+  svTexts.forEach(st=>{
+    if(elapsed>st.time&&elapsed<st.time+st.dur){
+      const te=elapsed-st.time;
+      const fi=Math.min(te/0.8,1),fo=st.dur-te<1?Math.max(0,(st.dur-te)/1):1;
+      const a=fi*fo;ctx.save();ctx.globalAlpha=a;
+      ctx.font=`bold ${st.size}px 'STKaiti','KaiTi','楷体','STSong',serif`;
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      const ty=elapsed>14?h*0.35:h*0.5;
+      ctx.shadowColor='rgba(240,214,138,0.9)';ctx.shadowBlur=25;
+      const tg=ctx.createLinearGradient(w/2,ty-st.size,w/2,ty+st.size);
+      tg.addColorStop(0,'#f0d68a');tg.addColorStop(0.5,'#ffffff');tg.addColorStop(1,'#d4a843');
+      ctx.fillStyle=tg;ctx.fillText(st.text,w/2,ty);ctx.shadowBlur=0;ctx.restore();
+      if(Math.random()<0.5){svGlows.push({x:w/2+rand(-st.size*1.5,st.size*1.5),y:ty,vx:rand(-2,2),vy:-rand(0.5,2.5),life:1,decay:rand(0.006,0.02),size:rand(1,3)});}
+    }
+  });
+
+  // 散落光粒
+  svGlows=svGlows.filter(g=>g.life>0);
+  svGlows.forEach(g=>{g.x+=g.vx;g.y+=g.vy;g.life-=g.decay;ctx.fillStyle=`rgba(240,214,138,${g.life})`;ctx.shadowColor=`rgba(240,214,138,${g.life})`;ctx.shadowBlur=g.size*3;ctx.beginPath();ctx.arc(g.x,g.y,g.size,0,PI*2);ctx.fill();ctx.shadowBlur=0;});
+
+  // 八卦纹
+  const ba=0.1+sin(elapsed*0.4)*0.03;
+  ctx.save();ctx.translate(w/2,h*0.88);
+  ctx.strokeStyle=`rgba(212,168,67,${ba})`;ctx.lineWidth=1;
+  ctx.beginPath();ctx.arc(0,0,20,0,PI*2);ctx.stroke();
+  ctx.beginPath();ctx.arc(0,-10,10,PI*0.5,PI*1.5);ctx.arc(0,10,10,PI*1.5,PI*0.5);ctx.stroke();
+  ctx.fillStyle=`rgba(240,214,138,${ba*2})`;
+  ctx.beginPath();ctx.arc(0,-10,3,0,PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(0,10,3,0,PI*2);ctx.fill();
+  ctx.restore();
+
+  svFrame = requestAnimationFrame(drawSV);
+}
+
+function restartSpiritVideo() {
+  cancelAnimationFrame(svFrame);
+  resizeSV(); initSVScene();
+  svFrame = requestAnimationFrame(drawSV);
+}
+
+function initSpiritVideo() {
+  resizeSV(); initSVScene();
+  svFrame = requestAnimationFrame(drawSV);
+}
+
+window.addEventListener('resize', () => { resizeSV(); initSVScene(); });
+
+new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting && !svFrame) initSpiritVideo(); });
+}, {threshold:0.2}).observe($('#videoContainer'));
+
+setTimeout(initSpiritVideo, 600);
+
+// ==================== 照片 Modal ====================
+$('#photoGallery').addEventListener('click', e => {
+  const frame = e.target.closest('.photo-frame');
+  if (!frame) return;
+  const img = frame.querySelector('img');
+  if (img) {
+    $('#modalImage').src = img.src;
+    $('#photoModal').classList.add('open');
+  }
+});
+document.addEventListener('keydown', e => { if (e.key==='Escape') $('#photoModal').classList.remove('open'); });
+
+// ==================== 飞剑 ====================
+function spawnSword() {
+  const el = document.createElement('div');
+  el.className = 'flying-sword';
+  el.innerHTML = pick(['⚔️','🗡️','💫','✨']);
+  el.style.cssText = `left:${rand(-200,-30)}px;top:${rand(8,55)}%;animation-duration:${rand(7,13)}s;font-size:${rand(1.5,3)}rem;`;
+  document.body.appendChild(el);
+  el.addEventListener('animationend', () => el.remove());
+}
+function scheduleSword() { spawnSword(); setTimeout(scheduleSword, rand(3000,7000)); }
+setTimeout(scheduleSword, 2000);
+
+// ==================== 仙兽 ====================
+function spawnBeast() {
+  const el = document.createElement('div');
+  el.className = 'spirit-beast';
+  el.innerHTML = pick(['🕊️','🐉','🦅','🦋','🐲']);
+  el.style.cssText = `right:${rand(-150,-30)}px;top:${rand(10,45)}%;animation-duration:${rand(14,24)}s;`;
+  document.body.appendChild(el);
+  el.addEventListener('animationend', () => el.remove());
+}
+function scheduleBeast() { spawnBeast(); setTimeout(scheduleBeast, rand(7000,14000)); }
+setTimeout(scheduleBeast, 4000);
+
+// ==================== 花瓣 ====================
+function spawnPetal() {
+  const el = document.createElement('div');
+  el.className = 'petal';
+  el.innerHTML = pick(['🌸','💮','🏵️','🌺','✿','❀','🌷','🍂','🌼','💐']);
+  el.style.cssText = `left:${rand(0,100)}%;top:${rand(-40,-5)}px;animation-duration:${rand(7,14)}s;font-size:${rand(0.9,1.8)}rem;`;
+  document.body.appendChild(el);
+  el.addEventListener('animationend', () => el.remove());
+}
+setInterval(spawnPetal, 1100);
+for (let i=0; i<6; i++) setTimeout(spawnPetal, i*300);
+
+// ==================== 音乐系统 ====================
+const musicBtn = $('#musicBtn');
+const vizBars = $('#vizBars');
+const vBars = $$('.vbar', vizBars);
+let musicInterval, vizRAF;
+let audioCtx=null, analyserNode=null;
+
+function playNote(freq, startTime, dur, type='sine', gain=0.07) {
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  osc.type = type; osc.frequency.setValueAtTime(freq, startTime);
+  g.gain.setValueAtTime(0, startTime);
+  g.gain.linearRampToValueAtTime(gain, startTime+0.04);
+  g.gain.exponentialRampToValueAtTime(0.001, startTime+dur);
+  osc.connect(g); g.connect(audioCtx.destination);
+  if (analyserNode) g.connect(analyserNode);
+  osc.start(startTime); osc.stop(startTime+dur);
+}
+
+function playMelody() {
+  if (!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+  if (!analyserNode) { analyserNode = audioCtx.createAnalyser(); analyserNode.fftSize = 64; analyserNode.connect(audioCtx.destination); }
+  const now = audioCtx.currentTime;
+  const scale = [261.63,293.66,329.63,392.00,440.00,523.25,587.33,659.25,784.00];
+  const melody = [0,2,4,7,5,4,2,0,4,5,7,8,7,5,4,2,0,4,7,5,2,0,4,7,5,2,0,2,4,5,7,5];
+  const rhythm = [0.4,0.4,0.4,0.6,0.2,0.4,0.4,0.4,0.4,0.4,0.4,0.3,0.3,0.4,0.4,0.4,0.5,0.3,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.8];
+  let t = now;
+  melody.forEach((n,i) => {
+    playNote(scale[n], t, rhythm[i], i%4===0?'triangle':i%3===0?'sine':'sine', i%8===0?0.11:0.06);
+    t += rhythm[i];
+  });
+}
+
+function animateViz() {
+  if (!analyserNode || !State.musicPlaying) {
+    vBars.forEach(b => { b.style.height='2px'; b.style.opacity='0.3'; });
+    vizRAF = requestAnimationFrame(animateViz); return;
+  }
+  const data = new Uint8Array(analyserNode.frequencyBinCount);
+  analyserNode.getByteFrequencyData(data);
+  vBars.forEach((b,i) => {
+    const v = data[i*2]||0;
+    b.style.height = Math.max(2, v/255*26) + 'px';
+    b.style.opacity = 0.3 + v/255*0.7;
+  });
+  vizRAF = requestAnimationFrame(animateViz);
+}
+vizRAF = requestAnimationFrame(animateViz);
+
+musicBtn.addEventListener('click', () => {
+  State.musicPlaying = !State.musicPlaying;
+  if (State.musicPlaying) {
+    musicBtn.classList.add('playing');
+    musicBtn.querySelector('i').className = 'fas fa-volume-up';
+    vizBars.classList.add('active');
+    if (!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    if (!analyserNode) { analyserNode = audioCtx.createAnalyser(); analyserNode.fftSize = 64; analyserNode.connect(audioCtx.destination); }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    playMelody();
+    musicInterval = setInterval(playMelody, 17000);
+  } else {
+    musicBtn.classList.remove('playing');
+    musicBtn.querySelector('i').className = 'fas fa-music';
+    vizBars.classList.remove('active');
+    if (musicInterval) clearInterval(musicInterval);
+  }
+});
+
+// ==================== 滚动监听 ====================
+const backToTop = $('#backToTop');
+window.addEventListener('scroll', () => {
+  backToTop.classList.toggle('visible', window.scrollY > 500);
+});
+
+// 滚动淡入
+const revealObserver = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('revealed'); });
+}, {threshold:0.08});
+$$('.scroll-reveal').forEach(el => revealObserver.observe(el));
+
+// ==================== 快捷键 ====================
+document.addEventListener('keydown', e => {
+  switch(e.key.toLowerCase()) {
+    case 'm': musicBtn.click(); break;
+    case 't': window.scrollTo({top:0,behavior:'smooth'}); break;
+    case 'v': $('#videoContainer')?.scrollIntoView({behavior:'smooth'}); break;
+    case 'b':
+      const cx=window.innerWidth/2, cy=window.innerHeight/2;
+      burst(cx,cy,40); burst(cx-100,cy+40,30); burst(cx+100,cy+40,30);
+      addBurstParticles(cx,cy,30);
+      break;
+  }
+});
+
+// ==================== 启动日志 ====================
+console.log(`
+╔══════════════════════════════════════╗
+║    ⚔️  大道长生 · 修仙贺寿  ⚔️      ║
+║                                    ║
+║  🎂 七月初一 · 道友生辰吉乐！       ║
+║                                    ║
+║  灵气引擎:  ████████████  已启动    ║
+║  劫雷系统:  ████████████  就绪      ║
+║  道韵脉冲:  ████████████  运转      ║
+║  仙灵视频:  ████████████  待触发    ║
+║  飞剑系统:  ████████████  巡航      ║
+║  仙兽系统:  ████████████  翱翔      ║
+║  花瓣系统:  ████████████  飘落      ║
+║  仙乐系统:  ████████████  待奏      ║
+║                                    ║
+║  快捷键:                           ║
+║  M — 仙乐  B — 爆发                ║
+║  T — 回顶  V — 视频                ║
+╚══════════════════════════════════════╝
+  金丹大成 · 元婴出窍 · 飞升在即 ✨
+`);
+</script>
+</body>
+</html>
